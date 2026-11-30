@@ -80,6 +80,13 @@ xdg-desktop-portal-wlr; see Installation in the README.
   xdg-desktop-portal-wlr in Canoe sessions, by installing
   `/etc/xdg/xdg-desktop-portal-wlr/canoe`, so screen sharing needs no
   configuration of your own. (#111)
+- With a systemd user manager, the Canoe session runs Canoe as the user service
+  `canoe.service`, which brings up `graphical-session.target`. Since 1.21,
+  xdg-desktop-portal doesn't start without it, so screen sharing needs it. The
+  session file runs `canoe-session`, which starts the service and, without a
+  user manager, Canoe itself. Packages should install `contrib/canoe-session`,
+  `contrib/canoe.service` and `contrib/canoe-shutdown.target`; `make install`
+  does.
 
 ### Changed
 

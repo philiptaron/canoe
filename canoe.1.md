@@ -469,6 +469,11 @@ arrow keys and **Return**; **Escape** or a right click cancels.
 : Make the first headless output a laptop's panel with its lid open or
   closed.
 
+**NOTIFY_SOCKET**
+: Set by systemd for **canoe.service**. Canoe tells it there that it's
+  ready (see **sd_notify**(3)) once its display is up and the activation
+  environment is updated. Programs Canoe launches don't see it.
+
 ## Set by Canoe
 
 Programs Canoe launches see **WAYLAND_DISPLAY** naming its socket,
@@ -491,6 +496,16 @@ Programs Canoe launches see **WAYLAND_DISPLAY** naming its socket,
 
 */usr/share/wayland-sessions/canoe.desktop*
 : Session file for display managers, shipped as *contrib/canoe.desktop*.
+  It runs **canoe-session**.
+
+*canoe-session*
+: Starts a Canoe session: with a systemd user manager, as the user service
+  **canoe.service**, which brings up **graphical-session.target**, and
+  otherwise Canoe itself. Shipped as *contrib/canoe-session*.
+
+*/usr/lib/systemd/user/canoe.service*, */usr/lib/systemd/user/canoe-shutdown.target*
+: Canoe as a systemd user service, and the target that stops the graphical
+  session after it exits, shipped in *contrib/*.
 
 */usr/share/xdg-desktop-portal/canoe-portals.conf*
 : Which portal backends Canoe sessions use, shipped as
@@ -516,4 +531,5 @@ https://github.com/roblillack/canoe/issues
 # SEE ALSO
 
 **foot**(1), **fuzzel**(1), **swaylock**(1), **swaybg**(1), **grim**(1),
-**xdg-desktop-portal-wlr**(5), **xkeyboard-config**(7), **Xwayland**(1)
+**xdg-desktop-portal-wlr**(5), **xkeyboard-config**(7), **Xwayland**(1),
+**systemd.special**(7)

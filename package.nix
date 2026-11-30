@@ -71,7 +71,14 @@ rustPlatform.buildRustPackage {
   postInstall = ''
     install -Dm644 contrib/canoe.desktop $out/share/wayland-sessions/canoe.desktop
     substituteInPlace $out/share/wayland-sessions/canoe.desktop \
-      --replace-fail "Exec=canoe" "Exec=$out/bin/canoe"
+      --replace-fail "Exec=canoe-session" "Exec=$out/bin/canoe-session"
+    install -Dm755 contrib/canoe-session $out/bin/canoe-session
+    substituteInPlace $out/bin/canoe-session \
+      --replace-fail "exec canoe" "exec $out/bin/canoe"
+    install -Dm644 contrib/canoe.service $out/lib/systemd/user/canoe.service
+    substituteInPlace $out/lib/systemd/user/canoe.service \
+      --replace-fail "ExecStart=canoe" "ExecStart=$out/bin/canoe"
+    install -Dm644 contrib/canoe-shutdown.target $out/lib/systemd/user/canoe-shutdown.target
     install -Dm644 contrib/canoe-portals.conf $out/share/xdg-desktop-portal/canoe-portals.conf
 
     installManPage canoe.1
