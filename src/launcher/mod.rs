@@ -5,4 +5,5 @@
 //! program the user installs can provide, happens outside the compositor.
 
 pub mod apps;
+pub mod launch;
 pub mod matcher;
