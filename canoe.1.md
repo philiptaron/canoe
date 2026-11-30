@@ -229,10 +229,10 @@ setting with its default comes with Canoe as *contrib/canoe.toml*.
 : XCursor theme and size (in logical pixels) for the cursors Canoe draws.
   Also set as **XCURSOR_THEME** and **XCURSOR_SIZE** for programs Canoe
   launches. Unset by default: Canoe then looks at the **[env]** table and its
-  own environment, falling back to the "default" theme at size 24. A theme
-  that is not installed is replaced by one that is. The name
-  "canoe-classic" picks Canoe's built-in cursors in the style of Windows 3.x,
-  which only Canoe draws: launched programs keep their own theme.
+  own environment, falling back to its own cursors, "canoe-classic", in the
+  style of Windows 3.x, at size 24. Only Canoe draws those: launched programs
+  keep their own theme. A theme that is not installed is replaced by one that
+  is.
 
 **xwayland_hidpi** = true | false
 : Let X11 programs draw at the outputs' scale, rounded up to a whole number,

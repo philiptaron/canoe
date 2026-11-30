@@ -432,33 +432,23 @@ xcursor_size = 32
 
 The theme and size are looked up separately: first in `canoe.toml`, then
 `XCURSOR_THEME`/`XCURSOR_SIZE` in the [`[env]`](#environment-variables) table,
-then Canoe's own environment. If none of them sets a value, Canoe uses the
-`default` theme at size 24, and launched programs get no `XCURSOR_*` variable,
-so they pick their own default.
+then Canoe's own environment. If none of them names a theme, Canoe draws its
+own cursors, `canoe-classic`, in the style of Windows 3.x: a white arrow,
+black double-headed arrows for resizing, an I-beam, a crosshair and an
+hourglass, as crisp pixels at any scale. The size defaults to 24, where they
+are drawn one pixel per pixel; 48 doubles them.
 
-Where that lookup names a theme that is not installed, Canoe falls back to one
+No theme has to be installed for Canoe's own cursors. They cover the cursors
+Canoe draws and those that programs ask for by name (the cursor-shape
+protocol). Programs that draw their own cursors can't load them, so Canoe
+names no theme to them — no `XCURSOR_THEME`, and no cursor theme for X11
+programs — and they pick their own default. Set `XCURSOR_THEME` in the
+[`[env]`](#environment-variables) table for the theme they should use.
+
+Where the lookup names a theme that is not installed, Canoe falls back to one
 that is — `Adwaita` and a few other common themes first, then whatever else it
-finds — and uses that name everywhere, including for launched programs. This is
-what happens on systems that ship no `default` theme, such as NixOS: without it,
-every cursor would come out as Canoe's built-in arrow. With no cursor theme
-installed at all, that built-in arrow is all Canoe can draw; install a theme
-(or name one with `xcursor_theme`) to get the shapes for resizing, text and
-links.
-
-For cursors to go with the rest of Canoe's looks, pick its built-in set in
-the style of Windows 3.x — a white arrow, black double-headed arrows for
-resizing, an I-beam, a crosshair and an hourglass, drawn as crisp pixels at
-any scale:
-
-```toml
-xcursor_theme = "canoe-classic"
-```
-
-No theme has to be installed for it. It covers the cursors Canoe draws and
-those that programs ask for by name (the cursor-shape protocol). Programs
-that draw their own cursors can't load it, so Canoe does not hand the name on
-to them as `XCURSOR_THEME`; set that in the [`[env]`](#environment-variables)
-table for the theme they should use instead.
+finds — and uses that name everywhere, including for launched programs. With
+no cursor theme installed at all, it draws its own cursors instead.
 
 A `SIGHUP` reload changes the cursors Canoe draws right away. Programs that are
 already running keep the theme they started with.
