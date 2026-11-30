@@ -916,7 +916,7 @@ impl State {
                 |_, _| Some(output.clone()),
             );
         }
-        for (window_id, icon_output, _) in self.desktop_icon_rects() {
+        for (window_id, icon_output, ..) in self.desktop_icon_rects() {
             if &icon_output != output {
                 continue;
             }
@@ -1003,7 +1003,7 @@ impl State {
         for (surface, _) in self.x11_unmanaged_surfaces() {
             with_surfaces_surface_tree(&surface, &mut clear);
         }
-        for (window_id, _, _) in self.desktop_icon_rects() {
+        for (window_id, ..) in self.desktop_icon_rects() {
             if let Some(icon) = self
                 .window_by_id(window_id)
                 .and_then(|w| protocols::iconlet::icon_surface(w.wl_surface()))

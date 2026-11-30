@@ -1,0 +1,16 @@
+[[rules]]
+match_app_id = "clock"
+icon_anchor = "top-right"
+icon_above_windows = true
+
+[[rules]]
+match_app_id = ["ne1", "ne2"]
+icon_anchor = "top-right"
+
+[[rules]]
+match_app_id = "se"
+icon_anchor = "bottom-right"
+
+[[rules]]
+match_app_id = "nw"
+icon_anchor = "top-left"

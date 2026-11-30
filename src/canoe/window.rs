@@ -145,6 +145,11 @@ pub struct Window {
     pub parent: Option<WindowId>,
     /// Swallow top pixels from window content
     pub swallow_top: i32,
+    /// The corner the window's desktop icon sits in, from the window rules
+    pub icon_anchor: crate::rule::IconAnchor,
+    /// The window's desktop icon is drawn above windows rather than on the
+    /// desktop, from the window rules
+    pub icon_above_windows: bool,
 
     /// Position X
     pub x: i32,
@@ -239,6 +244,8 @@ impl Window {
             identifier: None,
             parent: None,
             swallow_top: 0,
+            icon_anchor: crate::rule::IconAnchor::default(),
+            icon_above_windows: false,
             x: 0,
             y: 0,
             width: 0,
