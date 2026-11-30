@@ -42,16 +42,50 @@ extern "C" fn forward_signal(sig: libc::c_int) {
 /// `XDG_SESSION_TYPE` to the systemd user manager and the D-Bus activation
 /// environment, so services started on demand
 /// (xdg-desktop-portal and its backends) connect to this session. The XCursor
-/// theme is exported as well, if set, so their cursors match.
-fn update_activation_environment(context: &Context) {
+/// theme is exported as well, if set, so their cursors match. With `wait`,
+/// return once the export is done.
+fn update_activation_environment(context: &Context, wait: bool) {
     let argv = activation_environment_argv(
         &context.config.env,
         &context.config.xcursor_theme_resolved(),
         |name| std::env::var(name).ok(),
     );
-    if let Some(argv) = argv {
+    let Some(argv) = argv else {
+        return;
+    };
+    if !wait {
         context.spawn(&argv);
+        return;
     }
+    // Before the event loop runs, so the SIGCHLD handler doesn't reap it.
+    let status = std::process::Command::new(&argv[0])
+        .args(&argv[1..])
+        .stdin(std::process::Stdio::null())
+        .status();
+    match status {
+        Ok(status) if status.success() => {}
+        Ok(status) => eprintln!("canoe: {} failed: {status}", argv[0]),
+        Err(e) => eprintln!("canoe: failed to run {}: {e}", argv[0]),
+    }
+}
+
+/// Tell systemd that the service is ready, as sd_notify(3) does with
+/// `READY=1`, on the datagram socket named by `NOTIFY_SOCKET`: a path, or an
+/// abstract socket if it starts with `@`.
+fn notify_ready(socket: &std::ffi::OsStr) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::net::{SocketAddr, UnixDatagram};
+
+    let addr = match socket.as_bytes().split_first() {
+        #[cfg(target_os = "linux")]
+        Some((b'@', name)) => {
+            use std::os::linux::net::SocketAddrExt;
+            SocketAddr::from_abstract_name(name)?
+        }
+        _ => SocketAddr::from_pathname(socket)?,
+    };
+    UnixDatagram::unbound()?.send_to_addr(b"READY=1", &addr)?;
+    Ok(())
 }
 
 /// Build the `dbus-update-activation-environment` command line.
@@ -303,6 +337,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = parse_args(std::env::args().skip(1));
     compositor::memory::init();
 
+    // Run by systemd as a `Type=notify` service (canoe.service, which
+    // contrib/canoe-session starts). Taken out of the environment before
+    // anything is started, so that only canoe answers it.
+    let notify_socket = std::env::var_os("NOTIFY_SOCKET");
+    std::env::remove_var("NOTIFY_SOCKET");
+
     let mut event_loop: EventLoop<'static, State> = EventLoop::try_new()?;
     let display: Display<State> = Display::new()?;
     let mut state = State::new(
@@ -397,7 +437,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.backend != BackendKind::Headless
         && state.context.borrow().config.update_activation_environment
     {
-        update_activation_environment(&state.context.borrow());
+        update_activation_environment(&state.context.borrow(), notify_socket.is_some());
+    }
+
+    // As a service, canoe is ready once its display is up and the user
+    // manager has its environment: graphical-session.target, and the
+    // services it starts, start then.
+    if let Some(socket) = notify_socket {
+        if let Err(e) = notify_ready(&socket) {
+            eprintln!("canoe: failed to tell systemd it is ready: {e}");
+        }
     }
 
     // Pretend to be sway and KWin for screenshot tools, if asked to. Before
@@ -418,6 +467,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notify_ready_sends_ready_to_a_path() {
+        let dir = std::env::temp_dir().join(format!("canoe-notify-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("notify");
+        let _ = std::fs::remove_file(&path);
+        let listener = std::os::unix::net::UnixDatagram::bind(&path).unwrap();
+        notify_ready(path.as_os_str()).unwrap();
+        let mut buf = [0u8; 64];
+        let n = listener.recv(&mut buf).unwrap();
+        assert_eq!(&buf[..n], b"READY=1");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn notify_ready_sends_ready_to_an_abstract_socket() {
+        use std::os::linux::net::SocketAddrExt;
+        let name = format!("canoe-notify-test-{}", std::process::id());
+        let addr = std::os::unix::net::SocketAddr::from_abstract_name(&name).unwrap();
+        let listener = std::os::unix::net::UnixDatagram::bind_addr(&addr).unwrap();
+        notify_ready(std::ffi::OsStr::new(&format!("@{name}"))).unwrap();
+        let mut buf = [0u8; 64];
+        let n = listener.recv(&mut buf).unwrap();
+        assert_eq!(&buf[..n], b"READY=1");
+    }
 
     fn argv(args: &[&str]) -> Vec<String> {
         args.iter().map(|a| a.to_string()).collect()

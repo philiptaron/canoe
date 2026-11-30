@@ -1,0 +1,31 @@
+#!/bin/sh
+# Start a Canoe session; canoe.desktop runs this. With a systemd user manager,
+# Canoe runs as canoe.service, which brings up graphical-session.target and
+# with it the services of a graphical session, xdg-desktop-portal among them
+# (it doesn't start without that target). Without one, it runs Canoe directly.
+
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+    exec canoe
+fi
+
+if systemctl --user -q is-active canoe.service; then
+    echo "canoe-session: a Canoe session is already running" >&2
+    exit 1
+fi
+
+# Forget the units that failed in an earlier session, so they start again.
+systemctl --user reset-failed
+
+# canoe.service runs in the user manager, outside this login session. Give it,
+# and the services D-Bus starts, the login's environment: libseat finds the
+# session whose seat Canoe takes through XDG_SESSION_ID.
+dbus-update-activation-environment --systemd --all
+
+systemctl --user --wait start canoe.service
+status=$?
+
+# Stop the graphical session's services, which would otherwise outlive Canoe
+# while the user manager stays up, and drop the display Canoe exported.
+systemctl --user start --job-mode=replace-irreversibly canoe-shutdown.target
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+exit $status

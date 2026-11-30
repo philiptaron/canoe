@@ -568,6 +568,12 @@ If set, the headless outputs are announced last to first.
 \f[B]CANOE_HEADLESS_LID\f[R] = \f[B]open\f[R] | \f[B]closed\f[R]
 Make the first headless output a laptop\(cqs panel with its lid open or
 closed.
+.TP
+\f[B]NOTIFY_SOCKET\f[R]
+Set by systemd for \f[B]canoe.service\f[R].
+Canoe tells it there that it\(cqs ready (see \f[B]sd_notify\f[R](3))
+once its display is up and the activation environment is updated.
+Programs Canoe launches don\(cqt see it.
 .SS Set by Canoe
 Programs Canoe launches see \f[B]WAYLAND_DISPLAY\f[R] naming its socket,
 \f[B]DISPLAY\f[R] naming Xwayland, \f[B]XDG_SESSION_TYPE=wayland\f[R],
@@ -597,6 +603,17 @@ The socket commands talk to.
 \f[I]/usr/share/wayland\-sessions/canoe.desktop\f[R]
 Session file for display managers, shipped as
 \f[I]contrib/canoe.desktop\f[R].
+It runs \f[B]canoe\-session\f[R].
+.TP
+\f[I]canoe\-session\f[R]
+Starts a Canoe session: with a systemd user manager, as the user service
+\f[B]canoe.service\f[R], which brings up
+\f[B]graphical\-session.target\f[R], and otherwise Canoe itself.
+Shipped as \f[I]contrib/canoe\-session\f[R].
+.TP
+\f[I]/usr/lib/systemd/user/canoe.service\f[R], \f[I]/usr/lib/systemd/user/canoe\-shutdown.target\f[R]
+Canoe as a systemd user service, and the target that stops the graphical
+session after it exits, shipped in \f[I]contrib/\f[R].
 .TP
 \f[I]/usr/share/xdg\-desktop\-portal/canoe\-portals.conf\f[R]
 Which portal backends Canoe sessions use, shipped as
@@ -624,6 +641,6 @@ https://github.com/roblillack/canoe/issues
 \f[B]foot\f[R](1), \f[B]fuzzel\f[R](1), \f[B]swaylock\f[R](1),
 \f[B]swaybg\f[R](1), \f[B]grim\f[R](1),
 \f[B]xdg\-desktop\-portal\-wlr\f[R](5), \f[B]xkeyboard\-config\f[R](7),
-\f[B]Xwayland\f[R](1)
+\f[B]Xwayland\f[R](1), \f[B]systemd.special\f[R](7)
 .SH AUTHORS
 Robert Lillack.

@@ -1,0 +1,8 @@
+# Stops graphical-session.target and the services bound to it once Canoe has
+# exited; canoe-session starts it.
+[Unit]
+Description=Shut down the Canoe session
+DefaultDependencies=no
+StopWhenUnneeded=true
+Conflicts=graphical-session.target graphical-session-pre.target
+After=graphical-session.target graphical-session-pre.target

@@ -1,0 +1,16 @@
+# Canoe as a systemd user service, which canoe-session starts. It binds
+# graphical-session.target, so the services of a graphical session run while
+# Canoe does, and it's ready once the user manager has its environment, so
+# they find its display.
+[Unit]
+Description=Canoe, a stacking Wayland compositor
+Documentation=man:canoe(1)
+BindsTo=graphical-session.target
+Before=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+
+[Service]
+Slice=session.slice
+Type=notify
+ExecStart=canoe

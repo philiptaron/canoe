@@ -21,6 +21,13 @@ While pre-1.0, the minor version is bumped for breaking changes.
 - Icons for minimized windows in `/etc/xdg/canoe/icons/`, or under another
   directory of `XDG_CONFIG_DIRS`. A user's own icon in
   `$XDG_CONFIG_HOME/canoe/icons/` takes precedence over them.
+- With a systemd user manager, the Canoe session runs Canoe as the user service
+  `canoe.service`, which brings up `graphical-session.target`. Since 1.21,
+  xdg-desktop-portal doesn't start without it, so screen sharing needs it. The
+  session file runs `canoe-session`, which starts the service and, without a
+  user manager, Canoe itself. Packages should install `contrib/canoe-session`,
+  `contrib/canoe.service` and `contrib/canoe-shutdown.target`; `make install`
+  does.
 
 ### Changed
 

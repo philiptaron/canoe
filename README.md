@@ -50,10 +50,13 @@ off. An X11 window's app id, as window rules match it, is its `WM_CLASS`
 class (e.g. `XTerm`).
 
 To start Canoe from a display manager (GDM, SDDM, LightDM, greetd with
-tuigreet, …), install the session file and the portal configurations:
+tuigreet, …), install the session file, `canoe-session`, Canoe's systemd user
+units and the portal configurations (`make install` does all of this):
 
 ```bash
 sudo install -Dm644 contrib/canoe.desktop /usr/share/wayland-sessions/canoe.desktop
+sudo install -Dm755 contrib/canoe-session /usr/local/bin/canoe-session
+sudo install -Dm644 contrib/canoe.service contrib/canoe-shutdown.target -t /usr/lib/systemd/user/
 sudo install -Dm644 contrib/canoe-portals.conf /usr/share/xdg-desktop-portal/canoe-portals.conf
 sudo install -Dm644 contrib/xdg-desktop-portal-wlr/canoe /etc/xdg/xdg-desktop-portal-wlr/canoe
 ```
@@ -61,6 +64,15 @@ sudo install -Dm644 contrib/xdg-desktop-portal-wlr/canoe /etc/xdg/xdg-desktop-po
 The session sets `XDG_CURRENT_DESKTOP` to `canoe`; `canoe-portals.conf` picks
 the portal backends for that desktop, and `xdg-desktop-portal-wlr/canoe` makes
 Canoe the screen-sharing chooser in it (see [Screen Sharing](#screen-sharing)).
+
+The session file runs `canoe-session`. With a systemd user manager, that runs
+Canoe as the user service `canoe.service`, which brings up
+`graphical-session.target`, and with it the services of a graphical session:
+xdg-desktop-portal doesn't start without it. Canoe's output goes to the
+journal (`journalctl --user -u canoe`). Without a user manager, `canoe-session`
+runs Canoe directly. `contrib/canoe.service` names `canoe` alone, which systemd
+looks for in `/usr/local/bin` and `/usr/bin`; `make install` gives it the full
+path.
 
 The display manager looks up `canoe` in its own `PATH`, which does not include
 your home directory, so changes in `~/.profile` or `~/.config/environment.d/`
@@ -268,7 +280,9 @@ The portal needs to know which Wayland display to capture. On startup Canoe
 exports `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` (defaulting to `canoe`) and
 `XDG_SESSION_TYPE` (`wayland`) to the systemd user manager and D-Bus activation
 environment, using the same values as the programs it launches (see
-[Environment variables](#environment-variables)). `XCURSOR_THEME` and `XCURSOR_SIZE` are
+[Environment variables](#environment-variables)). As `canoe.service`, it waits
+for that before it tells systemd it's ready, so the portal, which starts with
+`graphical-session.target`, finds the display. `XCURSOR_THEME` and `XCURSOR_SIZE` are
 exported too if set, so services started this way use the same cursors. If you
 manage the session environment yourself (or run Canoe nested), turn that off:
 
