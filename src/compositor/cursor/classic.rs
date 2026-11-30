@@ -173,6 +173,40 @@ const NOT_ALLOWED: Art = Art {
     halo: true,
 };
 
+/// The plus in a box below the arrow, for dropping a copy.
+const COPY_BADGE: Art = Art {
+    rows: &[
+        "#########",
+        "#.......#",
+        "#...#...#",
+        "#...#...#",
+        "#.#####.#",
+        "#...#...#",
+        "#...#...#",
+        "#.......#",
+        "#########",
+    ],
+    hotspot: (0, 0),
+    halo: false,
+};
+
+/// The arrow in a box below the arrow, for dropping a link.
+const ALIAS_BADGE: Art = Art {
+    rows: &[
+        "#########",
+        "#.......#",
+        "#..####.#",
+        "#....##.#",
+        "#...#.#.#",
+        "#..#..#.#",
+        "#.#.....#",
+        "#.......#",
+        "#########",
+    ],
+    hotspot: (0, 0),
+    halo: false,
+};
+
 /// The question mark beside the arrow, for help.
 const HELP_BADGE: Art = Art {
     rows: &[
@@ -346,6 +380,8 @@ enum Shape {
     Grab,
     Grabbing,
     Help,
+    Copy,
+    Alias,
 }
 
 /// The shape drawn for cursor `name`, a CSS name or one of the older X11
@@ -367,6 +403,8 @@ fn shape(name: &str) -> Shape {
         "grab" | "openhand" => Shape::Grab,
         "grabbing" | "closedhand" => Shape::Grabbing,
         "help" | "question_arrow" | "whats_this" | "left_ptr_help" => Shape::Help,
+        "copy" | "dnd-copy" => Shape::Copy,
+        "alias" | "dnd-link" | "link" => Shape::Alias,
         "text" | "xterm" => Shape::IBeam,
         "vertical-text" => Shape::VerticalIBeam,
         "crosshair" | "cell" | "cross" | "tcross" => Shape::Cross,
@@ -544,6 +582,12 @@ fn bitmap(shape: Shape) -> Bitmap {
         Shape::Grab => Bitmap::from_art(&OPEN_HAND),
         Shape::Grabbing => Bitmap::from_art(&CLOSED_HAND),
         Shape::Help => Bitmap::from_art(&ARROW).with_badge(&Bitmap::from_art(&HELP_BADGE), (12, 0)),
+        Shape::Copy => {
+            Bitmap::from_art(&ARROW).with_badge(&Bitmap::from_art(&COPY_BADGE), (12, 14))
+        }
+        Shape::Alias => {
+            Bitmap::from_art(&ARROW).with_badge(&Bitmap::from_art(&ALIAS_BADGE), (12, 14))
+        }
     }
 }
 
@@ -600,10 +644,12 @@ mod tests {
         Shape::Grab,
         Shape::Grabbing,
         Shape::Help,
+        Shape::Copy,
+        Shape::Alias,
     ];
 
     /// The arrow with a badge beside it.
-    const BADGED: &[Shape] = &[Shape::Progress, Shape::Help];
+    const BADGED: &[Shape] = &[Shape::Progress, Shape::Help, Shape::Copy, Shape::Alias];
 
     /// Every piece of art.
     const ARTS: &[(&str, &Art)] = &[
@@ -613,6 +659,8 @@ mod tests {
         ("CLOSED_HAND", &CLOSED_HAND),
         ("PROGRESS_BADGE", &PROGRESS_BADGE),
         ("HELP_BADGE", &HELP_BADGE),
+        ("COPY_BADGE", &COPY_BADGE),
+        ("ALIAS_BADGE", &ALIAS_BADGE),
         ("SIZE_NS", &SIZE_NS),
         ("SIZE_NWSE", &SIZE_NWSE),
         ("SIZE_ALL", &SIZE_ALL),
@@ -758,6 +806,8 @@ mod tests {
         assert_eq!(shape("grab"), Shape::Grab);
         assert_eq!(shape("grabbing"), Shape::Grabbing);
         assert_eq!(shape("help"), Shape::Help);
+        assert_eq!(shape("dnd-copy"), Shape::Copy);
+        assert_eq!(shape("alias"), Shape::Alias);
         assert_eq!(shape("move"), Shape::SizeAll);
     }
 
