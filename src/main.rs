@@ -155,6 +155,8 @@ Options:
       --share-picker
                     Act as the screen-sharing chooser of xdg-desktop-portal-wlr:
                     let the running canoe ask what to share, print the answer
+      --launcher    Show Canoe's application launcher in the running session
+                    and run the application picked
   -h, --help        Print this help and exit
   -V, --version     Print version and exit
 
@@ -212,6 +214,7 @@ fn parse_args(argv: impl IntoIterator<Item = String>) -> CliArgs {
             "--share-picker" => std::process::exit(ipc::run_share_picker()),
             // Canoe runs itself this way to start programs (see `scope`).
             scope::FLAG => std::process::exit(scope::run(iter.collect())),
+            launcher::FLAG => std::process::exit(launcher::run()),
             "--backend" => {
                 let value = inline.or_else(|| iter.next()).unwrap_or_default();
                 args.backend = match value.as_str() {
