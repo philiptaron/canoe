@@ -69,8 +69,10 @@ The session file runs `canoe-session`. With a systemd user manager, that runs
 Canoe as the user service `canoe.service`, which brings up
 `graphical-session.target`, and with it the services of a graphical session:
 xdg-desktop-portal doesn't start without it. Canoe's output goes to the
-journal (`journalctl --user -u canoe`). Without a user manager, `canoe-session`
-runs Canoe directly. `contrib/canoe.service` names `canoe` alone, which systemd
+journal (`journalctl --user -u canoe`). Programs Canoe starts, like the
+terminal, the launcher and hotkey commands, each get a systemd scope of their
+own, `app-<program>-<pid>.scope` (see `systemctl --user status app.slice`).
+Without a user manager, `canoe-session` runs Canoe directly. `contrib/canoe.service` names `canoe` alone, which systemd
 looks for in `/usr/local/bin` and `/usr/bin`; `make install` gives it the full
 path.
 

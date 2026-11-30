@@ -6,6 +6,7 @@ mod compositor;
 mod config;
 mod ipc;
 mod rule;
+mod scope;
 mod wm;
 
 use std::collections::HashMap;
@@ -237,6 +238,8 @@ fn parse_args(argv: impl IntoIterator<Item = String>) -> CliArgs {
             // `canoe share-picker` from before commands, which portal
             // configurations still name.
             "--share-picker" => std::process::exit(ipc::run_share_picker()),
+            // Canoe runs itself this way to start programs (see `scope`).
+            scope::FLAG => std::process::exit(scope::run(iter.collect())),
             "--backend" => {
                 let value = inline.or_else(|| iter.next()).unwrap_or_default();
                 args.backend = match value.as_str() {

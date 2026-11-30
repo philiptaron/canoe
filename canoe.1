@@ -632,6 +632,9 @@ Starts a Canoe session: with a systemd user manager, as the user service
 \f[B]canoe.service\f[R], which brings up
 \f[B]graphical\-session.target\f[R], and otherwise Canoe itself.
 Shipped as \f[I]contrib/canoe\-session\f[R].
+With a user manager, programs Canoe starts each run in a scope of their
+own rather than in \f[B]canoe.service\f[R],
+e.g.\ \f[B]app\-foot\-1234.scope\f[R] for \f[B]foot\f[R].
 .TP
 \f[I]/usr/lib/systemd/user/canoe.service\f[R], \f[I]/usr/lib/systemd/user/canoe\-shutdown.target\f[R]
 Canoe as a systemd user service, and the target that stops the graphical

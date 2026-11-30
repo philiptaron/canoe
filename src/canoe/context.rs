@@ -12,7 +12,7 @@ use resvg::tiny_skia;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::rc::Rc;
 
 use super::{
@@ -1010,17 +1010,32 @@ impl Context {
         crate::binding::State {}
     }
 
-    /// Spawn a command
+    /// Spawn a command, in a systemd scope named after its program.
     pub fn spawn(&self, argv: &[String]) {
-        if argv.is_empty() {
+        let Some(program) = argv.first() else {
             return;
-        }
+        };
+        self.spawn_in_scope(crate::scope::app_id_of(program), argv);
+    }
 
-        let mut cmd = Command::new(&argv[0]);
-        cmd.args(&argv[1..]);
+    /// Spawn a shell command, in a systemd scope named after the program it
+    /// starts with.
+    pub fn spawn_shell(&self, cmd: &str) {
+        let program = cmd.split_whitespace().next().unwrap_or("sh");
+        self.spawn_in_scope(
+            crate::scope::app_id_of(program),
+            &["sh".to_string(), "-c".to_string(), cmd.to_string()],
+        );
+    }
+
+    /// Spawn `argv` in a systemd scope of its own named after `app_id`, so
+    /// it isn't part of canoe's service (see [`crate::scope`]).
+    fn spawn_in_scope(&self, app_id: &str, argv: &[String]) {
+        let mut cmd = crate::scope::command(app_id, argv);
         cmd.stdin(Stdio::null());
         cmd.stdout(Stdio::null());
-        cmd.stderr(Stdio::null());
+        // The helper tells us here why it couldn't run the program, or not
+        // in a scope; the program's own standard error goes nowhere.
 
         if let Some(ref dir) = self.config.working_directory {
             cmd.current_dir(dir);
@@ -1057,11 +1072,6 @@ impl Context {
         if let Err(e) = cmd.spawn() {
             eprintln!("canoe: failed to spawn {:?}: {e}", argv);
         }
-    }
-
-    /// Spawn a shell command
-    pub fn spawn_shell(&self, cmd: &str) {
-        self.spawn(&["sh".to_string(), "-c".to_string(), cmd.to_string()]);
     }
 
     /// Make `output_id` the output new windows open on: focus its topmost
