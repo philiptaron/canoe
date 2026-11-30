@@ -262,7 +262,8 @@ On startup, export \f[B]WAYLAND_DISPLAY\f[R], \f[B]DISPLAY\f[R],
 manager and D\-Bus activation environment, so portals started on demand
 find this session.
 Default: true.
-The headless backend never exports anything.
+Only Canoe on a seat\(cqs monitors exports anything, not Canoe nested in
+a window or headless.
 .TP
 \f[B]remember_outputs\f[R] = true | false
 Remember and restore output layouts and the primary output (see MULTIPLE

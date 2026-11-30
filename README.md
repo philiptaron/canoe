@@ -276,14 +276,15 @@ environment, using the same values as the programs it launches (see
 for that before it tells systemd it's ready, so the portal, which starts with
 `graphical-session.target`, finds the display. `XCURSOR_THEME` and `XCURSOR_SIZE` are
 exported too if set, so services started this way use the same cursors. If you
-manage the session environment yourself (or run Canoe nested), turn that off:
+manage the session environment yourself, turn that off:
 
 ```toml
 update_activation_environment = false
 ```
 
-The headless backend never exports anything, so test sessions don't redirect
-the portals of the session you're working in.
+Only Canoe on a seat's monitors exports anything. Nested in a window or
+headless, it leaves the environment alone, so test sessions don't take over the
+portals and notifications of the session you're working in.
 
 ## Screenshots
 

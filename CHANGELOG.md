@@ -127,6 +127,9 @@ xdg-desktop-portal-wlr; see Installation in the README.
 
 ### Fixed
 
+- Canoe nested in a window no longer exports its display to the systemd and
+  D-Bus activation environment. Notifications and portals started on demand
+  went to the nested Canoe, and kept trying to after it closed.
 - Programs drawing on the GPU no longer flicker, as Chromium and Electron
   programs did on NVIDIA. Canoe waits for a buffer to be drawn before showing
   it: until the client's acquire point is signalled, for clients using explicit
