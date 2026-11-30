@@ -10,6 +10,6 @@ sleep 800
 # Minimize the top one, then close the newly focused one.
 key super+h
 shot 01-minimized-top
-key super+w
+key alt+F4
 sleep 500
 shot 02-closed-focus-restored

@@ -166,11 +166,13 @@ pub fn default_xkb_bindings(
     };
 
     vec![
-        // Essential window management
+        // Essential window management. Closing is Alt+F4, as in Windows,
+        // whatever the main modifier: Super+W and the like belong to
+        // programs, e.g. to close a terminal's tab.
         (
             Mode::Default,
-            Keysym::w.raw(),
-            main,
+            Keysym::F4.raw(),
+            ALT,
             Action::Close,
             super::BindingEvent::Pressed,
         ),

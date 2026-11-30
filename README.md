@@ -97,7 +97,7 @@ cargo build --release
 | `Super+Shift+Return` | Open terminal (foot) |
 | `Super+Space` | Open application launcher (fuzzel) |
 | `Super+l` | Lock the screen (swaylock) |
-| `Super+w` | Close focused window |
+| `Alt+F4` | Close focused window |
 | `Super+Tab` | Focus next window |
 | `Super+Shift+Tab` | Focus previous window |
 | ``Super+` `` | Focus next window of the same application |
