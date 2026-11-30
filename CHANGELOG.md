@@ -109,6 +109,11 @@ While pre-1.0, the minor version is bumped for breaking changes.
 - The line under a window's titlebar no longer covers the top row of the
   window's content; it is now part of the titlebar, which grows by a pixel.
   (#134)
+- A program drawing on the GPU no longer shows half-drawn frames.
+  Canoe waits for a GPU buffer's implicit fences before showing it.
+- Canoe nested in a window no longer exports its display to the systemd and
+  D-Bus activation environment. Notifications and portals started on demand
+  went to the nested Canoe, and kept trying to after it closed.
 
 ## [0.7.0] - 2026-12-04
 
