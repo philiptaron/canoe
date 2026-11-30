@@ -520,7 +520,9 @@ Programs Canoe launches see **WAYLAND_DISPLAY** naming its socket,
 *canoe-session*
 : Starts a Canoe session: with a systemd user manager, as the user service
   **canoe.service**, which brings up **graphical-session.target**, and
-  otherwise Canoe itself. Shipped as *contrib/canoe-session*.
+  otherwise Canoe itself. Shipped as *contrib/canoe-session*. With a user
+  manager, programs Canoe starts each run in a scope of their own rather
+  than in **canoe.service**, e.g. **app-foot-1234.scope** for **foot**.
 
 */usr/lib/systemd/user/canoe.service*, */usr/lib/systemd/user/canoe-shutdown.target*
 : Canoe as a systemd user service, and the target that stops the graphical

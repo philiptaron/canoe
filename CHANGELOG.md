@@ -87,6 +87,11 @@ xdg-desktop-portal-wlr; see Installation in the README.
   user manager, Canoe itself. Packages should install `contrib/canoe-session`,
   `contrib/canoe.service` and `contrib/canoe-shutdown.target`; `make install`
   does.
+- Programs Canoe starts (the terminal, the launcher, hotkeys and startup
+  commands) each run in a systemd scope of their own, `app-<program>-<pid>.scope`
+  in `app.slice`, instead of in `canoe.service`: stopping Canoe no longer stops
+  them, and their memory no longer counts as Canoe's. Without a systemd user
+  manager they run as before.
 - Window rules can put a window's desktop icon or iconlet in another corner of
   the output, with `icon_anchor` (e.g. `"top-right"`), and show it above
   windows, with `icon_above_windows = true`. The arrow keys move through the
