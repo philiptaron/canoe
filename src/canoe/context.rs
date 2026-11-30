@@ -984,11 +984,19 @@ impl Context {
         crate::binding::State {}
     }
 
-    /// Spawn a command, in a systemd scope named after its program.
+    /// Spawn a command, in a systemd scope named after its program. The
+    /// program `canoe` is this canoe, whatever `PATH` has, so that commands
+    /// like `canoe --launcher` run the version of the session.
     pub fn spawn(&self, argv: &[String]) {
         let Some(program) = argv.first() else {
             return;
         };
+        if program == "canoe" {
+            let mut argv = argv.to_vec();
+            argv[0] = "/proc/self/exe".to_string();
+            self.spawn_in_scope("canoe", &argv);
+            return;
+        }
         self.spawn_in_scope(crate::scope::app_id_of(program), argv);
     }
 
