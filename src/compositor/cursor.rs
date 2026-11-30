@@ -176,39 +176,51 @@ fn pick_frames(images: &[Image], target: u32) -> Vec<CursorFrame> {
         .iter()
         .filter(|image| image.width == nearest.width && image.height == nearest.height)
         .map(|image| {
-            let mut buffer = MemoryRenderBuffer::new(
-                Fourcc::Argb8888,
-                (image.width as i32, image.height as i32),
-                1,
-                Transform::Normal,
-                None,
-            );
-            // xcursor's pixels_rgba are premultiplied RGBA; the buffer wants
-            // ARGB8888 in little endian, i.e. BGRA bytes.
-            let pixels = &image.pixels_rgba;
-            let _ = buffer.render().draw(|dst: &mut [u8]| {
-                for (d, &[r, g, b, a]) in dst
-                    .as_chunks_mut::<4>()
-                    .0
-                    .iter_mut()
-                    .zip(pixels.as_chunks::<4>().0)
-                {
-                    *d = [b, g, r, a];
-                }
-                Result::<_, std::convert::Infallible>::Ok(vec![
-                    smithay::utils::Rectangle::from_size(
-                        (image.width as i32, image.height as i32).into(),
-                    ),
-                ])
-            });
-            CursorFrame {
-                buffer,
-                hotspot: (image.xhot as i32, image.yhot as i32),
-                size: (image.width as i32, image.height as i32),
-                delay: Duration::from_millis(image.delay as u64),
-            }
+            rgba_frame(
+                &image.pixels_rgba,
+                (image.width as u16, image.height as u16),
+                (image.xhot as u16, image.yhot as u16),
+                Duration::from_millis(image.delay as u64),
+            )
         })
         .collect()
+}
+
+/// A frame from premultiplied RGBA pixels, like xcursor's `pixels_rgba`.
+fn rgba_frame(
+    pixels: &[u8],
+    size: (u16, u16),
+    hotspot: (u16, u16),
+    delay: Duration,
+) -> CursorFrame {
+    let (width, height) = (size.0 as i32, size.1 as i32);
+    let mut buffer = MemoryRenderBuffer::new(
+        Fourcc::Argb8888,
+        (width, height),
+        1,
+        Transform::Normal,
+        None,
+    );
+    // The buffer wants ARGB8888 in little endian, i.e. BGRA bytes.
+    let _ = buffer.render().draw(|dst: &mut [u8]| {
+        for (d, &[r, g, b, a]) in dst
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(pixels.as_chunks::<4>().0)
+        {
+            *d = [b, g, r, a];
+        }
+        Result::<_, std::convert::Infallible>::Ok(vec![smithay::utils::Rectangle::from_size(
+            (width, height).into(),
+        )])
+    });
+    CursorFrame {
+        buffer,
+        hotspot: (hotspot.0 as i32, hotspot.1 as i32),
+        size: (width, height),
+        delay,
+    }
 }
 
 /// The classic left-pointing arrow, as a closed polygon whose tip is the
