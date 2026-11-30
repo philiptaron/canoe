@@ -117,6 +117,11 @@ xdg-desktop-portal-wlr; see Installation in the README.
 
 ### Fixed
 
+- Programs drawing on the GPU no longer flicker, as Chromium and Electron
+  programs did on NVIDIA. Canoe waits for a buffer to be drawn before showing
+  it: until the client's acquire point is signalled, for clients using explicit
+  sync (`linux-drm-syncobj-v1`, now offered where the GPU supports it), and
+  otherwise until the buffer's implicit fences are.
 - Windows are no longer minimized when the only monitor goes away for a
   moment, e.g. while it wakes up. (#82)
 - Windows of a monitor that goes away while the screen is locked, e.g. on

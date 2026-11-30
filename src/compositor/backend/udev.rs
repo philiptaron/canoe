@@ -45,6 +45,7 @@ use smithay::reexports::input::event::switch::Switch;
 use smithay::reexports::input::Libinput;
 use smithay::reexports::rustix::fs::OFlags;
 use smithay::utils::DeviceFd;
+use smithay::wayland::drm_syncobj::{supports_syncobj_eventfd, DrmSyncobjState};
 
 use super::{edid, Backend};
 use crate::compositor::output_profiles::{self, Lid};
@@ -247,6 +248,19 @@ pub fn init(state: &mut State) -> Result<(), Box<dyn std::error::Error>> {
     // that frame keeps the console's mode (see connector_connected): the
     // monitors go from the console to canoe without blanking.
     let (drm, drm_notifier) = DrmDevice::new(fd.clone(), false)?;
+
+    // Explicit sync, for clients that say when their GPU is done with a
+    // buffer instead of leaving it to implicit fences. Offered only if the
+    // device can wait on timeline points.
+    if supports_syncobj_eventfd(&fd) {
+        state.syncobj_state = Some(DrmSyncobjState::new::<State>(
+            &state.display_handle,
+            fd.clone(),
+        ));
+    } else {
+        eprintln!("canoe: the GPU can't wait on syncobj timelines, so no explicit sync");
+    }
+
     let gbm = GbmDevice::new(fd)?;
 
     let display = unsafe { EGLDisplay::new(gbm.clone())? };
