@@ -1,0 +1,20 @@
+# canoe launcher opens Start, a window Canoe decorates, in the middle of the
+# output, as it can't be resized. It closes when another window takes the
+# keyboard.
+run mkdir -p "$HOME/.local/share/applications"
+run printf '[Desktop Entry]\nType=Application\nName=Firefox\nGenericName=Web Browser\nExec=true\n' >"$HOME/.local/share/applications/firefox.desktop"
+run printf '[Desktop Entry]\nType=Application\nName=Files\nExec=true\n' >"$HOME/.local/share/applications/files.desktop"
+spawn $WLTEST --app-id other --title Other --size 300x200
+wait-toplevel other 4000
+spawn XDG_DATA_DIRS=/nonexistent $CANOE_BIN launcher
+wait-toplevel canoe-launcher 4000
+sleep 300
+shot 01-start
+toplevels 01-start
+type fi
+sleep 200
+shot 02-typed
+# Clicking the other window takes the keyboard: Start closes.
+move 100 100 ; btn click left
+sleep 300
+toplevels 02-closed

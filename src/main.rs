@@ -171,6 +171,8 @@ Commands:
   share-picker          Ask what to share on the screen, as the chooser of
                         xdg-desktop-portal-wlr: reads the offer from stdin,
                         prints the choice, or nothing if declined
+  launcher              Show Canoe's application launcher and run the
+                        application picked
   help                  Print this help
 
 Run `canoe reload` (or send SIGHUP) to re-read the configuration file.";
@@ -213,6 +215,15 @@ fn parse_args(argv: impl IntoIterator<Item = String>) -> CliArgs {
         Some("help") => {
             println!("{USAGE}");
             std::process::exit(0);
+        }
+        // Not sent to the running canoe like the others: it is a client of
+        // its own.
+        Some(launcher::COMMAND) => {
+            if iter.count() > 1 {
+                eprintln!("canoe: `canoe launcher` takes no arguments");
+                std::process::exit(2);
+            }
+            std::process::exit(launcher::run());
         }
         Some(command) if !command.starts_with('-') => {
             std::process::exit(ipc::run_command(iter.collect()));
