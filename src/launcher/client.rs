@@ -37,8 +37,7 @@ use wayland_client::globals::registry_queue_init;
 use wayland_client::protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
 use wayland_client::{Connection, QueueHandle};
 
-use super::apps::App;
-use super::model::{Key, Model, Outcome};
+use super::model::{Choice, Key, Model, Outcome};
 use super::view::{self, Icons, Layout, Theme};
 use crate::canoe::scale::Scale;
 
@@ -52,10 +51,10 @@ const TOKEN_TIMEOUT: Duration = Duration::from_millis(500);
 /// `BTN_LEFT` of `linux/input-event-codes.h`.
 const BTN_LEFT: u32 = 0x110;
 
-/// The application the user picked, and the activation token for it if the
+/// What the user picked, and the activation token for it if the
 /// compositor gave one.
 pub struct Picked {
-    pub app: App,
+    pub choice: Choice,
     pub token: Option<String>,
 }
 
@@ -67,10 +66,13 @@ enum Ending {
     Cancel,
 }
 
-/// Show the launcher until the user picks an application, or closes it,
-/// which picks none.
-pub fn show(model: Model, theme: Theme) -> Result<Option<Picked>, Box<dyn std::error::Error>> {
-    let connection = Connection::connect_to_env()?;
+/// Show the launcher on `connection` until the user picks something, or
+/// closes it, which picks nothing.
+pub fn show(
+    connection: Connection,
+    model: Model,
+    theme: Theme,
+) -> Result<Option<Picked>, Box<dyn std::error::Error>> {
     let (globals, queue) = registry_queue_init(&connection)?;
     let qh = queue.handle();
     let mut event_loop: EventLoop<Launcher> = EventLoop::try_new()?;
@@ -125,9 +127,8 @@ pub fn show(model: Model, theme: Theme) -> Result<Option<Picked>, Box<dyn std::e
     let picked = match launcher.ending.take() {
         Some(Ending::Run(index, token)) => launcher
             .model
-            .app(index)
-            .cloned()
-            .map(|app| Picked { app, token }),
+            .choice(index)
+            .map(|choice| Picked { choice, token }),
         _ => None,
     };
     // Take the surface away before the application starts.
@@ -214,12 +215,20 @@ impl Launcher {
         }
     }
 
-    /// Run the application at `index` once the compositor gave a token for
-    /// it, or right away if it can't.
+    /// Run the entry at `index`: an application once the compositor gave a
+    /// token for it, or right away if it can't; a session action right
+    /// away.
     fn run(&mut self, index: usize) {
         if self.awaiting_token.is_some() {
             return;
         }
+        let app = match self.model.choice(index) {
+            Some(Choice::App(app)) => app,
+            _ => {
+                self.ending = Some(Ending::Run(index, None));
+                return;
+            }
+        };
         let (Some(activation), Some(seat), Some(serial)) =
             (&self.activation, &self.seat, self.serial)
         else {
@@ -229,7 +238,7 @@ impl Launcher {
         activation.request_token(
             &self.qh,
             RequestData {
-                app_id: self.model.app(index).map(|app| app.id.clone()),
+                app_id: Some(app.id),
                 seat_and_serial: Some((seat.clone(), serial)),
                 surface: Some(self.layer.wl_surface().clone()),
             },

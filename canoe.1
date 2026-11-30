@@ -483,6 +483,10 @@ The application runs in a systemd scope of its own, and is focused when
 its window opens.
 Applications with \f[B]Terminal=true\f[R] run in \f[B]terminal_cmd\f[R],
 followed by \f[B]\-e\f[R] and their command.
+.PP
+After the applications come \f[B]Log Out\f[R], which makes the Canoe the
+launcher shows on quit, and \f[B]Power Off\f[R] and \f[B]Reboot\f[R],
+which ask \f[B]logind\f[R](8) and are listed if it allows them.
 .SH SCREEN SHARING
 Programs share the screen through the screencast portal, which for Canoe
 is \f[B]xdg\-desktop\-portal\-wlr\f[R] (0.8 or newer for single

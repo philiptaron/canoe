@@ -9,6 +9,7 @@ pub mod client;
 pub mod launch;
 pub mod matcher;
 pub mod model;
+pub mod session;
 pub mod view;
 
 /// The command-line flag that runs the launcher.
@@ -19,15 +20,37 @@ pub const FLAG: &str = "--launcher";
 pub fn run() -> i32 {
     let config = crate::config::load_config(false);
     let theme = view::Theme::from_ui(&config.ui);
-    let model = model::Model::new(apps::installed(), view::ROWS);
-    match client::show(model, theme) {
-        Ok(Some(picked)) => {
-            launch::exec(&picked.app, &config.terminal_cmd, picked.token.as_deref())
-        }
-        Ok(None) => 0,
+    let connection = match wayland_client::Connection::connect_to_env() {
+        Ok(connection) => connection,
         Err(e) => {
             eprintln!("canoe: launcher: {e}");
-            1
+            return 1;
         }
+    };
+    let compositor = session::compositor_pid(&connection);
+    let model = model::Model::new(
+        apps::installed(),
+        session::available(compositor),
+        view::ROWS,
+    );
+    let picked = match client::show(connection, model, theme) {
+        Ok(Some(picked)) => picked,
+        Ok(None) => return 0,
+        Err(e) => {
+            eprintln!("canoe: launcher: {e}");
+            return 1;
+        }
+    };
+    match picked.choice {
+        model::Choice::App(app) => {
+            launch::exec(&app, &config.terminal_cmd, picked.token.as_deref())
+        }
+        model::Choice::Session(action) => match action.perform(compositor) {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("canoe: launcher: {action:?}: {e}");
+                1
+            }
+        },
     }
 }

@@ -285,6 +285,7 @@ pub fn draw(
         return;
     }
     let icon_size = scale.px(ICON_SIZE);
+    let mut after_app = false;
     for (row, (index, app, selected)) in model.visible().enumerate() {
         let rect = layout.row(row);
         let (bg, text, glyphs) = if selected {
@@ -297,6 +298,14 @@ pub fn draw(
             (theme.bg, theme.text, ColorGlyphs::Tinted)
         };
         painter.fill(&mut renderer, rect, bg);
+        // A line between the applications and the session actions, as
+        // between a menu's groups.
+        let action = model.is_action(index);
+        if action && after_app {
+            let line = Rect { height: 1, ..rect };
+            painter.fill(&mut renderer, line, theme.text);
+        }
+        after_app = !action;
         if let Some(icon) = icons.get(index, app.icon.as_deref(), icon_size) {
             let x = scale.px(rect.x + PADDING_X);
             let y = scale.px(rect.y) + (scale.px(rect.height) - icon_size) / 2;

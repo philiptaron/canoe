@@ -443,6 +443,10 @@ The application runs in a systemd scope of its own, and is focused when its
 window opens. Applications with **Terminal=true** run in **terminal_cmd**,
 followed by **-e** and their command.
 
+After the applications come **Log Out**, which makes the Canoe the launcher
+shows on quit, and **Power Off** and **Reboot**, which ask **logind**(8) and
+are listed if it allows them.
+
 # SCREEN SHARING
 
 Programs share the screen through the screencast portal, which for Canoe is

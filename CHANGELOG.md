@@ -98,7 +98,8 @@ xdg-desktop-portal-wlr; see Installation in the README.
   keywords or program as you type, in an order that doesn't change with what
   you ran before, and runs each in a systemd scope of its own. It runs as a
   client of its own rather than in the compositor, so the desktop entries and
-  icons it reads stay out of the compositor's process.
+  icons it reads stay out of the compositor's process. Below the applications
+  it lists Log Out, and Power Off and Reboot through logind.
 - A command Canoe starts that names the program `canoe` runs the Canoe of the
   session, whatever `PATH` finds.
 - Window rules can put a window's desktop icon or iconlet in another corner of
