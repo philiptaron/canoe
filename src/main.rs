@@ -5,6 +5,7 @@ mod canoe;
 mod compositor;
 mod config;
 mod ipc;
+mod launcher;
 mod rule;
 mod scope;
 mod wm;

@@ -17,7 +17,7 @@ pub mod titlebar;
 mod tooltip;
 pub mod window;
 
-pub use app_info::app_name;
+pub use app_info::{app_name, locale_variants, xdg_data_dirs};
 pub use context::Context;
 pub use desktop::{
     desktop_input_area, regular_weight_font_query, ClientIcon, DesktopSurface, IconTheme,
