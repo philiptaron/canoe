@@ -121,8 +121,8 @@ CONFIGURATION) overrides a shortcut.
 : Lock the screen (**lock_cmd**, default **swaylock**; empty for no
   locker).
 
-**Super+W**
-: Close the focused window.
+**Alt+F4**
+: Close the focused window. This is *Alt* whatever the main modifier.
 
 **Super+Tab**, **Super+Shift+Tab**
 : Focus the next or previous window.
