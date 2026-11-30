@@ -28,6 +28,10 @@ While pre-1.0, the minor version is bumped for breaking changes.
   user manager, Canoe itself. Packages should install `contrib/canoe-session`,
   `contrib/canoe.service` and `contrib/canoe-shutdown.target`; `make install`
   does.
+- Window rules can put a window's desktop icon or iconlet in another corner of
+  the output, with `icon_anchor` (e.g. `"top-right"`), and show it above
+  windows, with `icon_above_windows = true`. The arrow keys move through the
+  icons as they're laid out in each corner.
 
 ### Changed
 

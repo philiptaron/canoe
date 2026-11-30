@@ -176,8 +176,17 @@
 # swallow_top hides the given number of pixels at the top of the window, e.g.
 # to remove an app's own title bar. The right value depends on the app, its
 # theme and font, so check it for each app before using it.
+#
+# icon_anchor puts the window's desktop icon in another corner of the output:
+# "bottom-left" (the default), "bottom-right", "top-left" or "top-right".
+# icon_above_windows = true shows it above windows instead of under them.
 #[[rules]]
 #match_app_id = ["firefox", "firefox-esr"]
 #match_props = "toplevel"
 #force_ssd = true
 #swallow_top = 48
+#
+#[[rules]]
+#match_app_id = "lucent"
+#icon_anchor = "top-right"
+#icon_above_windows = true

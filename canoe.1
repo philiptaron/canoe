@@ -484,6 +484,19 @@ Draw Canoe\(cqs decorations even for \f[B]csd_only\f[R] windows.
 \f[B]swallow_top\f[R] = \f[I]PIXELS\f[R]
 Hide that many pixels at the top of the window, e.g.\ to remove a
 program\(cqs own titlebar.
+.TP
+\f[B]icon_anchor\f[R] = \f[I]CORNER\f[R]
+Put the window\(cqs desktop icon, or its iconlet, in that corner of the
+output: \f[B]bottom\-left\f[R] (the default), \f[B]bottom\-right\f[R],
+\f[B]top\-left\f[R] or \f[B]top\-right\f[R].
+Icons fill each corner in rows away from its edge, starting at the
+corner.
+.TP
+\f[B]icon_above_windows\f[R] = true
+Show the window\(cqs desktop icon above windows instead of under them,
+so it stays in sight, e.g.\ for an iconlet that counts something.
+.PP
+Where several matching rules set the same thing, the last one wins.
 .IP
 .EX
 [[rules]]
@@ -491,6 +504,11 @@ match_app_id = [\(dqfirefox\(dq, \(dqfirefox\-esr\(dq]
 match_props = \(dqtoplevel\(dq
 force_ssd = true
 swallow_top = 48
+
+[[rules]]
+match_app_id = \(dqlucent\(dq
+icon_anchor = \(dqtop\-right\(dq
+icon_above_windows = true
 .EE
 .SH SCREEN SHARING
 Programs share the screen through the screencast portal, which for Canoe

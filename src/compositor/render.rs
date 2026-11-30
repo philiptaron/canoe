@@ -2,8 +2,9 @@
 //!
 //! Stacking, bottom to top: the background layer (canoe's fill below
 //! wallpaper clients), the bottom layer (canoe's desktop icons below bars),
-//! windows with their shadows and frames, the top layer, a fullscreen
-//! window, the overlay layer with canoe's menus and picker, and the cursor.
+//! windows with their shadows and frames, the desktop icons raised above
+//! windows (`icon_above_windows`), the top layer, a fullscreen window, the
+//! overlay layer with canoe's menus and picker, and the cursor.
 //! While the session is locked, only the lock surface is shown.
 //!
 //! Every element is placed at its logical position times the output scale,
@@ -341,34 +342,7 @@ impl State {
         }
         // Desktop icons their clients draw (xx-iconlet-v1), in the places
         // the desktop left for them.
-        for (window_id, icon_output, rect) in self.desktop_icon_rects() {
-            if &icon_output != output {
-                continue;
-            }
-            let Some(icon) = self
-                .window_by_id(window_id)
-                .and_then(|w| super::protocols::iconlet::icon_surface(w.wl_surface()))
-            else {
-                continue;
-            };
-            let origin = output_loc + rect.loc.to_f64();
-            let elements = surface_tree_elements(
-                renderer,
-                &icon,
-                to_phys(origin),
-                scale,
-                1.0,
-                Kind::Unspecified,
-            );
-            let crop = Rectangle::new(to_phys(origin), rect.size.to_f64().to_physical(scale))
-                .to_i32_round();
-            let cropped: Vec<CanoeElement<R>> = elements
-                .into_iter()
-                .filter_map(|e| CropRenderElement::from_element(e, scale, crop))
-                .map(CanoeElement::Cropped)
-                .collect();
-            push_top_first(&mut bottom_up, cropped);
-        }
+        bottom_up.extend(self.client_icon_elements(renderer, output, output_loc, scale, false));
         self.push_layer(
             renderer,
             output,
@@ -471,6 +445,26 @@ impl State {
                 push_top_first(&mut bottom_up, fit(popups, popup_fit));
             }
         }
+
+        // Desktop icons raised above windows, and those their clients draw.
+        if let Some(out) = canoe_output.as_ref() {
+            let out = out.borrow();
+            if let Some(desktop) = out.desktop_surface.as_ref() {
+                if let Some(origin) =
+                    canoe_layer_origin(&desktop.surface, geometry.loc, output_size)
+                {
+                    bottom_up.extend(canoe_surface(
+                        renderer,
+                        &desktop.above,
+                        origin,
+                        output_loc,
+                        scale,
+                        1.0,
+                    ));
+                }
+            }
+        }
+        bottom_up.extend(self.client_icon_elements(renderer, output, output_loc, scale, true));
 
         self.push_layer(
             renderer,
@@ -594,6 +588,56 @@ impl State {
     }
 
     /// Client surfaces of one layer, bottom to top.
+    /// The icon surfaces clients draw (xx-iconlet-v1) on `output`, cropped
+    /// to their icons, bottom to top: those of icons drawn above windows if
+    /// `above`, else those on the desktop.
+    fn client_icon_elements<R>(
+        &self,
+        renderer: &mut R,
+        output: &Output,
+        output_loc: Point<f64, Logical>,
+        scale: Scale<f64>,
+        above: bool,
+    ) -> Vec<CanoeElement<R>>
+    where
+        R: Renderer + ImportAll + ImportMem,
+        R::TextureId: Clone + Send + 'static,
+    {
+        let to_phys = |p: Point<f64, Logical>| (p - output_loc).to_physical(scale);
+        let mut bottom_up = Vec::new();
+        for (window_id, icon_output, rect, icon_above) in self.desktop_icon_rects() {
+            if &icon_output != output || icon_above != above {
+                continue;
+            }
+            let Some(icon) = self
+                .window_by_id(window_id)
+                .and_then(|w| super::protocols::iconlet::icon_surface(w.wl_surface()))
+            else {
+                continue;
+            };
+            let origin = output_loc + rect.loc.to_f64();
+            let elements = surface_tree_elements(
+                renderer,
+                &icon,
+                to_phys(origin),
+                scale,
+                1.0,
+                Kind::Unspecified,
+            );
+            let crop = Rectangle::new(to_phys(origin), rect.size.to_f64().to_physical(scale))
+                .to_i32_round();
+            // Each icon's elements come topmost first.
+            bottom_up.extend(
+                elements
+                    .into_iter()
+                    .filter_map(|e| CropRenderElement::from_element(e, scale, crop))
+                    .map(CanoeElement::Cropped)
+                    .rev(),
+            );
+        }
+        bottom_up
+    }
+
     fn push_layer<R>(
         &self,
         renderer: &mut R,

@@ -1,0 +1,50 @@
+# Window rules put desktop icons in other corners (icon_anchor), and above
+# windows (icon_above_windows). Each corner fills from the corner out, and
+# an iconlet comes first in its corner.
+spawn $WLTEST --app-id sw --title SW --size 300x200
+wait-toplevel sw 4000
+key super+h
+spawn $WLTEST --app-id se --title SE --size 300x200
+wait-toplevel se 4000
+key super+h
+spawn $WLTEST --app-id nw --title NW --size 300x200
+wait-toplevel nw 4000
+key super+h
+spawn $WLTEST --app-id ne1 --title NE1 --size 300x200
+wait-toplevel ne1 4000
+key super+h
+spawn $WLTEST --app-id ne2 --title NE2 --size 300x200
+wait-toplevel ne2 4000
+key super+h
+# An iconlet in the top-right corner, above windows: ahead of NE1 and NE2.
+spawn $WLTEST --app-id clock --title Clock --size 300x200 --iconlet --icon-surface 3070d0
+wait-toplevel clock 4000
+sleep 300
+shot 01-corners
+# The arrow keys go through each corner as it's laid out: left from the
+# top-right corner's iconlet is away from the corner, to NE1 then NE2; down
+# stays in the corner's one row; left again goes on into the next corner.
+move 1227 30 ; btn click left
+sleep 200
+shot 02-iconlet-selected
+key left
+sleep 200
+shot 03-left-in-corner
+key left
+key down
+sleep 200
+shot 04-down-stays
+key left
+sleep 200
+shot 05-next-corner
+key escape
+# A window maximized over everything: only the iconlet stays in sight, and
+# clicking it selects it.
+spawn $WLTEST --app-id big --title Big --size 300x200
+wait-toplevel big 4000
+key super+up
+sleep 300
+shot 06-above-windows
+move 1227 30 ; btn click left
+sleep 200
+shot 07-selected-above-windows

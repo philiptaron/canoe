@@ -841,7 +841,7 @@ impl State {
                 |_, _| Some(output.clone()),
             );
         }
-        for (window_id, icon_output, _) in self.desktop_icon_rects() {
+        for (window_id, icon_output, ..) in self.desktop_icon_rects() {
             if &icon_output != output {
                 continue;
             }

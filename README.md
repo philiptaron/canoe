@@ -649,7 +649,8 @@ Canoe draws the desktop on two layer-shell surfaces per output:
 
 - `desktop_background` is a solid fill on the `background` layer.
 - Minimized-window icons are drawn on a transparent surface on the `bottom`
-  layer, above any wallpaper.
+  layer, above any wallpaper. Icons that a rule puts above windows are drawn
+  on a second one, above windows and below the `top` layer.
 
 A minimized window's icon is the first of these that exists:
 
@@ -722,6 +723,22 @@ match_props = "toplevel"
 force_ssd = true
 swallow_top = 48
 ```
+
+A rule can also say where a window's desktop icon goes. Icons go in the
+output's bottom-left corner unless `icon_anchor` names another one:
+`"bottom-right"`, `"top-left"` or `"top-right"`. Each corner fills from the
+corner out, in rows away from its edge. `icon_above_windows = true` shows the
+icon above windows instead of under them, which suits an iconlet that should
+stay in sight, like a notification daemon's count of missed notifications:
+
+```toml
+[[rules]]
+match_app_id = "lucent"
+icon_anchor = "top-right"
+icon_above_windows = true
+```
+
+When several matching rules set the same thing, the last one wins.
 
 ## Protocols and limitations
 
