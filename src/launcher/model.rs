@@ -75,6 +75,11 @@ impl Model {
         }
     }
 
+    /// The application at `index` among the applications.
+    pub fn app(&self, index: usize) -> Option<&App> {
+        self.apps.get(index)
+    }
+
     pub fn query(&self) -> &str {
         &self.query
     }

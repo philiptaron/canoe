@@ -70,6 +70,11 @@ yeslogic-fontconfig-sys = "6"
 # Desktop entries of the apps the launcher offers, and their Exec lines
 freedesktop-desktop-entry = "0.8"
 
+# canoe launcher, a Wayland client of its own. The version winit uses,
+# so it adds no crates.
+smithay-client-toolkit = { version = "0.19", default-features = false, features = ["calloop", "xkbcommon"] }
+wayland-client = "0.31"
+
 # Regex for window rules
 regex = "1"
 
