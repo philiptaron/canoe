@@ -4959,6 +4959,30 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn alt_f4_closes_and_super_w_is_left_to_programs() {
+        use crate::binding::BindingEvent;
+        use crate::config::modifiers::{ALT, SUPER};
+        use xkbcommon::xkb::Keysym;
+
+        let ctx = Context::new(true);
+        let mut seat = Seat::new(1);
+        ctx.setup_seat_bindings(&mut seat);
+        let bound = |keysym: Keysym, mods: u32| -> Vec<Action> {
+            seat.xkb_bindings
+                .iter()
+                .filter(|b| {
+                    b.keysym == keysym.raw()
+                        && b.modifiers == mods
+                        && b.event == BindingEvent::Pressed
+                })
+                .map(|b| b.action.clone())
+                .collect()
+        };
+        assert!(matches!(bound(Keysym::F4, ALT).as_slice(), [Action::Close]));
+        assert!(bound(Keysym::w, SUPER).is_empty());
+    }
+
     /// A context with outputs `(id, x, y, width, height)`, no Wayland objects.
     fn context_with_outputs(outputs: &[(OutputId, i32, i32, i32, i32)]) -> Context {
         let mut ctx = Context::new(false);

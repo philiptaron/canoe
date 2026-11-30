@@ -94,6 +94,8 @@ xdg-desktop-portal-wlr; see Installation in the README.
 
 ### Changed
 
+- Alt+F4 closes the focused window, as in Windows, instead of Super+W, which
+  now reaches programs, e.g. Ghostty, which closes a tab with it.
 - Canoe draws its own cursors in the style of Windows 3.x — arrow, pointing
   hand, resize arrows, I-beam, crosshair and hourglass, as crisp pixels — unless
   `xcursor_theme` or `XCURSOR_THEME` names a cursor theme. They need no theme
