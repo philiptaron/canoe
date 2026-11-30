@@ -2,5 +2,5 @@
 Type=Application
 Name=Canoe
 Comment=Stacking Wayland compositor with Win 3.x looks
-Exec=canoe
+Exec=canoe-session
 DesktopNames=canoe

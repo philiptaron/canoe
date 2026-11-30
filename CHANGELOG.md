@@ -43,6 +43,13 @@ While pre-1.0, the minor version is bumped for breaking changes.
   wait for them to come back. Outputs turned off through
   wlr-output-power-management (e.g. `wlopm`) stay off until turned on that
   way. (#45, #132)
+- With a systemd user manager, the Canoe session runs Canoe as the user service
+  `canoe.service`, which brings up `graphical-session.target`. Since 1.21,
+  xdg-desktop-portal doesn't start without it, so screen sharing needs it. The
+  session file runs `canoe-session`, which starts the service and, without a
+  user manager, Canoe itself. Packages should install `contrib/canoe-session`,
+  `contrib/canoe.service` and `contrib/canoe-shutdown.target`; `make install`
+  does.
 
 ### Changed
 
