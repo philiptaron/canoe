@@ -385,6 +385,12 @@ applications with `Terminal=true` run in `terminal_cmd`, which has to take
 the command after `-e`, as xterm does (foot ignores the `-e`). A command that
 names the program `canoe`, like this one, runs the Canoe of the session.
 
+After the applications, below a line, the launcher always lists Log Out, and
+Power Off and Reboot if logind allows them, and finds them by other names
+like "shutdown" or "restart". Log Out makes the Canoe it shows on quit, which
+ends the session; Power Off and Reboot ask logind, which may have polkit ask
+for a password.
+
 The terminal defaults to `foot`. Override it the same way:
 
 ```toml

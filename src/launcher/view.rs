@@ -23,6 +23,9 @@ const ICON_SIZE: i32 = 16;
 const ICON_GAP: i32 = 8;
 /// Space around the field.
 const FIELD_MARGIN: i32 = 8;
+/// The height of the row between the applications and the session
+/// actions, with a line across its middle, as between a menu's groups.
+const SEPARATOR_HEIGHT: i32 = 9;
 
 const BORDER_COLOR: u32 = 0x000000FF;
 /// The field is a Windows 3.1 edit control, whatever the theme: black text
@@ -94,7 +97,8 @@ pub struct Layout {
     row_height: i32,
     /// The field showing the query, border included.
     field: Rect,
-    /// The rows of applications.
+    /// The rows of applications, and room for the line before the session
+    /// actions.
     list: Rect,
 }
 
@@ -112,7 +116,7 @@ impl Layout {
             x: 0,
             y: field.y + field.height + FIELD_MARGIN + 1,
             width: WIDTH,
-            height: row_height * ROWS as i32,
+            height: row_height * ROWS as i32 + SEPARATOR_HEIGHT,
         };
         Layout {
             width: WIDTH,
@@ -123,21 +127,46 @@ impl Layout {
         }
     }
 
-    /// The row at the window position `(x, y)`, counting from the top.
-    pub fn row_at(&self, x: f64, y: f64) -> Option<usize> {
-        if !self.list.contains(x, y) {
-            return None;
-        }
-        Some(((y - self.list.y as f64) / self.row_height as f64) as usize)
+    /// The row at the window position `(x, y)`, counting from the top, with
+    /// the line before the session actions above row `separator`.
+    pub fn row_at(&self, x: f64, y: f64, separator: Option<usize>) -> Option<usize> {
+        (0..ROWS).find(|&index| self.row(index, separator).contains(x, y))
     }
 
-    fn row(&self, index: usize) -> Rect {
+    fn row(&self, index: usize, separator: Option<usize>) -> Rect {
+        let below_separator = separator.is_some_and(|row| index >= row);
         Rect {
-            y: self.list.y + index as i32 * self.row_height,
+            y: self.list.y
+                + index as i32 * self.row_height
+                + i32::from(below_separator) * SEPARATOR_HEIGHT,
             height: self.row_height,
             ..self.list
         }
     }
+
+    /// The line between the applications and the session actions, above
+    /// row `separator`.
+    fn separator(&self, separator: usize) -> Rect {
+        Rect {
+            y: self.list.y + separator as i32 * self.row_height,
+            height: SEPARATOR_HEIGHT,
+            ..self.list
+        }
+    }
+}
+
+/// The row the first session action shows in, if an application shows
+/// above it: the line between them goes above that row.
+pub fn separator_row(model: &Model) -> Option<usize> {
+    let mut after_app = false;
+    for (row, (index, _, _)) in model.visible().enumerate() {
+        let action = model.is_action(index);
+        if action && after_app {
+            return Some(row);
+        }
+        after_app = !action;
+    }
+    None
 }
 
 /// Application icons drawn at one size, by their index among the
@@ -227,7 +256,7 @@ pub fn draw(
         painter.text(
             &mut renderer,
             NO_MATCHES,
-            layout.row(0),
+            layout.row(0, None),
             PADDING_X,
             faint,
             ColorGlyphs::Tinted,
@@ -235,8 +264,22 @@ pub fn draw(
         return;
     }
     let icon_size = scale.px(ICON_SIZE);
+    let separator = separator_row(model);
+    if let Some(row) = separator {
+        // As canoe's menus draw it: inset, in the text's color halfway to
+        // the background.
+        let rect = layout.separator(row);
+        let inset = PADDING_X / 2;
+        let line = Rect {
+            x: rect.x + inset,
+            y: rect.y + rect.height / 2,
+            width: rect.width - inset * 2,
+            height: 1,
+        };
+        painter.fill(&mut renderer, line, theme.faint_text());
+    }
     for (row, (index, app, selected)) in model.visible().enumerate() {
-        let rect = layout.row(row);
+        let rect = layout.row(row, separator);
         let (bg, text, glyphs) = if selected {
             (
                 theme.highlight_bg,
@@ -373,7 +416,10 @@ mod tests {
         let layout = Layout::new(&theme());
         assert_eq!(layout.width, WIDTH);
         assert_eq!(layout.field.y, FIELD_MARGIN);
-        assert_eq!(layout.height, layout.list.y + 20 * ROWS as i32);
+        assert_eq!(
+            layout.height,
+            layout.list.y + 20 * ROWS as i32 + SEPARATOR_HEIGHT
+        );
     }
 
     #[test]
@@ -383,12 +429,31 @@ mod tests {
         assert_eq!(layout.row_height, row_height);
         let first = layout.list.y as f64;
         let x = 5.0;
-        assert_eq!(layout.row_at(x, first), Some(0));
-        assert_eq!(layout.row_at(x, first + row_height as f64 * 2.5), Some(2));
-        assert_eq!(layout.row_at(x, first - 1.0), None);
-        let below = (layout.list.y + layout.list.height) as f64;
-        assert_eq!(layout.row_at(x, below), None);
-        assert_eq!(layout.row_at(-1.0, first), None);
+        assert_eq!(layout.row_at(x, first, None), Some(0));
+        assert_eq!(
+            layout.row_at(x, first + row_height as f64 * 2.5, None),
+            Some(2)
+        );
+        assert_eq!(layout.row_at(x, first - 1.0, None), None);
+        let below = (layout.list.y + row_height * ROWS as i32) as f64;
+        assert_eq!(layout.row_at(x, below, None), None);
+        assert_eq!(layout.row_at(-1.0, first, None), None);
+    }
+
+    #[test]
+    fn rows_below_the_separator_move_down_past_it() {
+        let layout = Layout::new(&theme());
+        let first = layout.list.y as f64;
+        let x = 5.0;
+        // The line takes the space above row 2.
+        assert_eq!(layout.row_at(x, first + 45.0, Some(2)), None);
+        assert_eq!(
+            layout.row_at(x, first + 40.0 + SEPARATOR_HEIGHT as f64, Some(2)),
+            Some(2)
+        );
+        assert_eq!(layout.row_at(x, first + 25.0, Some(2)), Some(1));
+        let last = (layout.list.y + layout.list.height - 1) as f64;
+        assert_eq!(layout.row_at(x, last, Some(2)), Some(ROWS - 1));
     }
 
     #[test]

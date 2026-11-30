@@ -3,6 +3,7 @@
 
 use super::apps::App;
 use super::matcher;
+use super::session::SessionAction;
 
 /// What a key does.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,18 +41,30 @@ pub enum Outcome {
     Unchanged,
     /// Draw again.
     Redraw,
-    /// Run the application at this index of the applications.
+    /// Run the entry at this index (see [`Model::choice`]).
     Run(usize),
     /// Close.
     Cancel,
 }
 
+/// What an entry of the list runs.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Choice {
+    App(App),
+    Session(SessionAction),
+}
+
 pub struct Model {
-    apps: Vec<App>,
+    /// What the list can show: the applications, then the session actions.
+    entries: Vec<App>,
+    /// The session actions, the entries from `first_action` on.
+    actions: Vec<SessionAction>,
+    first_action: usize,
     query: String,
     /// Byte offset of the cursor in `query`, at a character boundary.
     cursor: usize,
-    /// Indices into `apps` of those matching `query`, best first.
+    /// Indices into `entries` of those matching `query`: the applications,
+    /// best first, then the session actions, best first.
     matches: Vec<usize>,
     /// Index into `matches` of the selected one.
     selected: usize,
@@ -62,22 +75,36 @@ pub struct Model {
 }
 
 impl Model {
-    pub fn new(apps: Vec<App>, rows: usize) -> Self {
-        let matches = matcher::rank(&apps, "");
-        Model {
-            apps,
+    pub fn new(apps: Vec<App>, actions: Vec<SessionAction>, rows: usize) -> Self {
+        let first_action = apps.len();
+        let mut entries = apps;
+        entries.extend(actions.iter().map(|action| action.entry()));
+        let mut model = Model {
+            entries,
+            actions,
+            first_action,
             query: String::new(),
             cursor: 0,
-            matches,
+            matches: Vec::new(),
             selected: 0,
             top: 0,
             rows: rows.max(1),
+        };
+        model.refilter();
+        model
+    }
+
+    /// What the entry at `index` runs.
+    pub fn choice(&self, index: usize) -> Option<Choice> {
+        match index.checked_sub(self.first_action) {
+            Some(action) => self.actions.get(action).copied().map(Choice::Session),
+            None => self.entries.get(index).cloned().map(Choice::App),
         }
     }
 
-    /// The application at `index` among the applications.
-    pub fn app(&self, index: usize) -> Option<&App> {
-        self.apps.get(index)
+    /// Whether the entry at `index` is a session action.
+    pub fn is_action(&self, index: usize) -> bool {
+        index >= self.first_action
     }
 
     pub fn query(&self) -> &str {
@@ -90,14 +117,14 @@ impl Model {
     }
 
     /// The matches in the rows, from the top: their index among the
-    /// applications, the application, and whether it is selected.
+    /// entries, the entry, and whether it is selected.
     pub fn visible(&self) -> impl Iterator<Item = (usize, &App, bool)> {
         self.matches
             .iter()
             .enumerate()
             .skip(self.top)
             .take(self.rows)
-            .map(|(rank, &index)| (index, &self.apps[index], rank == self.selected))
+            .map(|(rank, &index)| (index, &self.entries[index], rank == self.selected))
     }
 
     /// How many applications match.
@@ -193,7 +220,13 @@ impl Model {
     }
 
     fn refilter(&mut self) -> Outcome {
-        self.matches = matcher::rank(&self.apps, &self.query);
+        let (apps, actions) = self.entries.split_at(self.first_action);
+        self.matches = matcher::rank(apps, &self.query);
+        self.matches.extend(
+            matcher::rank(actions, &self.query)
+                .into_iter()
+                .map(|index| self.first_action + index),
+        );
         self.selected = 0;
         self.top = 0;
         Outcome::Redraw
@@ -260,7 +293,11 @@ mod tests {
     fn model(rows: usize) -> Model {
         // Sorted by name, as `apps::load` gives them.
         let names = ["Alpha", "Beta", "Delta", "Epsilon", "Gamma", "Zeta"];
-        Model::new(names.iter().map(|name| app(name)).collect(), rows)
+        Model::new(
+            names.iter().map(|name| app(name)).collect(),
+            Vec::new(),
+            rows,
+        )
     }
 
     fn typed(model: &mut Model, text: &str) {
@@ -376,6 +413,49 @@ mod tests {
         model.key(Key::PageDown);
         typed(&mut model, "a");
         assert_eq!(shown(&model), vec!["[Alpha]", "Beta", "Delta"]);
+    }
+
+    fn with_actions() -> Model {
+        let apps = ["Firefox", "Restic Browser", "Zoom"].map(app).into();
+        let actions = vec![
+            SessionAction::LogOut,
+            SessionAction::PowerOff,
+            SessionAction::Reboot,
+        ];
+        Model::new(apps, actions, 10)
+    }
+
+    #[test]
+    fn session_actions_come_after_the_applications() {
+        let mut model = with_actions();
+        assert_eq!(
+            shown(&model),
+            vec![
+                "[Firefox]",
+                "Restic Browser",
+                "Zoom",
+                "Log Out",
+                "Power Off",
+                "Reboot"
+            ]
+        );
+        // Reboot starts with "re" and Firefox only has it inside, but the
+        // applications come first.
+        typed(&mut model, "re");
+        assert_eq!(shown(&model), vec!["[Restic Browser]", "Firefox", "Reboot"]);
+    }
+
+    #[test]
+    fn entries_say_what_they_run() {
+        let model = with_actions();
+        assert!(matches!(model.choice(0), Some(Choice::App(app)) if app.name == "Firefox"));
+        assert_eq!(
+            model.choice(4),
+            Some(Choice::Session(SessionAction::PowerOff))
+        );
+        assert_eq!(model.choice(6), None);
+        assert!(!model.is_action(2));
+        assert!(model.is_action(3));
     }
 
     #[test]
