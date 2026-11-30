@@ -7,3 +7,4 @@
 pub mod apps;
 pub mod launch;
 pub mod matcher;
+pub mod model;
