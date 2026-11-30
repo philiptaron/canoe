@@ -98,7 +98,8 @@ xdg-desktop-portal-wlr; see Installation in the README.
   now reaches programs, e.g. Ghostty, which closes a tab with it.
 - Canoe draws its own cursors in the style of Windows 3.x — arrow, pointing
   hand, resize arrows, I-beams, crosshair, hourglass, arrow with hourglass,
-  slashed circle and open and closed hands, as crisp pixels — unless
+  slashed circle, open and closed hands and arrow with question mark, as crisp
+  pixels — unless
   `xcursor_theme` or `XCURSOR_THEME` names a cursor theme. They need no theme
   installed; `xcursor_theme = "canoe-classic"` picks them explicitly.
 - Every window gets Canoe's titlebar, including GTK 3 and GTK 4 apps, which
