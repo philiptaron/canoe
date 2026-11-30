@@ -295,11 +295,10 @@ XCursor theme and size (in logical pixels) for the cursors Canoe draws.
 Also set as \f[B]XCURSOR_THEME\f[R] and \f[B]XCURSOR_SIZE\f[R] for
 programs Canoe launches.
 Unset by default: Canoe then looks at the \f[B][env]\f[R] table and its
-own environment, falling back to the \(lqdefault\(rq theme at size 24.
+own environment, falling back to its own cursors,
+\(lqcanoe\-classic\(rq, in the style of Windows 3.x, at size 24.
+Only Canoe draws those: launched programs keep their own theme.
 A theme that is not installed is replaced by one that is.
-The name \(lqcanoe\-classic\(rq picks Canoe\(cqs built\-in cursors in
-the style of Windows 3.x, which only Canoe draws: launched programs keep
-their own theme.
 .TP
 \f[B]xwayland_hidpi\f[R] = true | false
 Let X11 programs draw at the outputs\(cq scale, rounded up to a whole

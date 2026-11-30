@@ -134,7 +134,7 @@ pub struct XCursorTheme {
 }
 
 impl XCursorTheme {
-    /// Theme name, falling back to `"default"`.
+    /// Theme name, falling back to Canoe's own cursors.
     pub fn name_or_default(&self) -> &str {
         self.name.as_deref().unwrap_or(DEFAULT_XCURSOR_THEME)
     }
@@ -486,8 +486,8 @@ impl Default for Config {
     }
 }
 
-/// XCursor theme used when nothing else names one.
-const DEFAULT_XCURSOR_THEME: &str = "default";
+/// XCursor theme used when nothing else names one: Canoe's own cursors.
+const DEFAULT_XCURSOR_THEME: &str = crate::compositor::cursor::classic::THEME;
 /// XCursor size used when nothing else sets one.
 const DEFAULT_XCURSOR_SIZE: u32 = 24;
 
@@ -520,10 +520,8 @@ impl Config {
     }
 
     /// Point `xcursor_theme` at a theme that is really installed, when the
-    /// resolved name (config file, `[env]`, `XCURSOR_THEME`, or the `default`
-    /// theme) names one that cannot be loaded at all. Systems that ship no
-    /// `default` theme — NixOS, minimal installs, containers — would otherwise
-    /// end up with Canoe's built-in arrow for every cursor shape.
+    /// config file, `[env]` or `XCURSOR_THEME` names one that cannot be loaded
+    /// at all. With none installed, Canoe draws its own cursors.
     ///
     /// The name is written back into the config so everything follows it: the
     /// cursors Canoe draws, `XCURSOR_THEME` for the programs it launches and
@@ -554,10 +552,13 @@ impl Config {
                 eprintln!("canoe: cursor theme {wanted:?} is not installed, using {name:?}");
                 self.xcursor_theme = Some(name);
             }
-            None => eprintln!(
-                "canoe: no cursor theme installed (looked for {wanted:?}), \
-                 drawing the built-in arrow"
-            ),
+            None => {
+                eprintln!(
+                    "canoe: no cursor theme installed (looked for {wanted:?}), \
+                     drawing Canoe's own cursors"
+                );
+                self.xcursor_theme = Some(DEFAULT_XCURSOR_THEME.to_string());
+            }
         }
     }
 }
@@ -1520,7 +1521,7 @@ mod tests {
         assert_eq!(theme, XCursorTheme::default());
         assert_eq!(
             (theme.name_or_default(), theme.size_or_default()),
-            ("default", 24)
+            ("canoe-classic", 24)
         );
     }
 
