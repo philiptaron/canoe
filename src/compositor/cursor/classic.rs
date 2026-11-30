@@ -1,7 +1,8 @@
 //! Canoe's own cursor set, in the style of Windows 3.x: one-bit pixel art,
 //! a white arrow and pointing hand outlined in black and black double-headed
-//! arrows for resizing. Chosen with `xcursor_theme = "canoe-classic"`; needs no cursor
-//! theme installed.
+//! arrows for resizing. Where Windows 3.x had no cursor for something, the
+//! shape follows Windows 95, drawn the same way. Chosen with
+//! `xcursor_theme = "canoe-classic"`; needs no cursor theme installed.
 //!
 //! The pixels are scaled up by whole factors only, so they stay crisp.
 
@@ -78,6 +79,27 @@ const HAND: Art = Art {
         "    ##########",
     ],
     hotspot: (5, 0),
+    halo: false,
+};
+
+/// The small hourglass beside the arrow while a program works in the
+/// background.
+const PROGRESS_BADGE: Art = Art {
+    rows: &[
+        "#########",
+        "#########",
+        " #.....#",
+        " #.###.#",
+        "  #.#.#",
+        "   #.#",
+        "   #.#",
+        "  #...#",
+        " #..#..#",
+        " #.###.#",
+        "#########",
+        "#########",
+    ],
+    hotspot: (0, 0),
     halo: false,
 };
 
@@ -239,6 +261,7 @@ enum Shape {
     IBeam,
     Cross,
     Wait,
+    Progress,
 }
 
 /// The shape drawn for cursor `name`, a CSS name or one of the older X11
@@ -260,7 +283,8 @@ fn shape(name: &str) -> Shape {
         "all-scroll" | "all-resize" | "move" | "grabbing" | "dnd-move" | "fleur" => Shape::SizeAll,
         "text" | "vertical-text" | "xterm" => Shape::IBeam,
         "crosshair" | "cell" | "cross" | "tcross" => Shape::Cross,
-        "wait" | "progress" | "watch" => Shape::Wait,
+        "wait" | "watch" => Shape::Wait,
+        "progress" | "left_ptr_watch" | "half-busy" => Shape::Progress,
         _ => Shape::Arrow,
     }
 }
@@ -352,6 +376,32 @@ impl Bitmap {
         }
     }
 
+    /// This bitmap with `badge` drawn beneath it, the badge's top left corner
+    /// at `at`. The hotspot stays this bitmap's.
+    fn with_badge(&self, badge: &Bitmap, at: (usize, usize)) -> Self {
+        let width = self.width.max(at.0 + badge.width);
+        let height = self.height.max(at.1 + badge.height);
+        let mut pixels = vec![Pixel::Clear; width * height];
+        for y in 0..badge.height {
+            for x in 0..badge.width {
+                pixels[(at.1 + y) * width + at.0 + x] = badge.at(x, y);
+            }
+        }
+        for y in 0..self.height {
+            for x in 0..self.width {
+                if self.at(x, y) != Pixel::Clear {
+                    pixels[y * width + x] = self.at(x, y);
+                }
+            }
+        }
+        Self {
+            width,
+            height,
+            hotspot: self.hotspot,
+            pixels,
+        }
+    }
+
     /// Flipped over the diagonal from top left to bottom right.
     fn transposed(&self) -> Self {
         let mut pixels = Vec::with_capacity(self.pixels.len());
@@ -396,6 +446,9 @@ fn bitmap(shape: Shape) -> Bitmap {
         Shape::IBeam => Bitmap::from_art(&IBEAM),
         Shape::Cross => Bitmap::from_art(&CROSS),
         Shape::Wait => Bitmap::from_art(&HOURGLASS),
+        Shape::Progress => {
+            Bitmap::from_art(&ARROW).with_badge(&Bitmap::from_art(&PROGRESS_BADGE), (13, 10))
+        }
     }
 }
 
@@ -446,6 +499,23 @@ mod tests {
         Shape::IBeam,
         Shape::Cross,
         Shape::Wait,
+        Shape::Progress,
+    ];
+
+    /// The arrow with a badge beside it.
+    const BADGED: &[Shape] = &[Shape::Progress];
+
+    /// Every piece of art.
+    const ARTS: &[(&str, &Art)] = &[
+        ("ARROW", &ARROW),
+        ("HAND", &HAND),
+        ("PROGRESS_BADGE", &PROGRESS_BADGE),
+        ("SIZE_NS", &SIZE_NS),
+        ("SIZE_NWSE", &SIZE_NWSE),
+        ("SIZE_ALL", &SIZE_ALL),
+        ("IBEAM", &IBEAM),
+        ("CROSS", &CROSS),
+        ("HOURGLASS", &HOURGLASS),
     ];
 
     /// The bitmap as art again, for readable failures.
@@ -482,9 +552,8 @@ mod tests {
 
     #[test]
     fn test_halo_surrounds_black() {
-        // The arrow and the hand are outlined in black themselves.
-        for &shape in &ALL[2..] {
-            let bitmap = bitmap(shape);
+        for (name, art) in ARTS.iter().filter(|(_, art)| art.halo) {
+            let bitmap = Bitmap::from_art(art);
             for y in 0..bitmap.height {
                 for x in 0..bitmap.width {
                     if bitmap.at(x, y) != Pixel::Black {
@@ -495,7 +564,7 @@ mod tests {
                         assert_ne!(
                             bitmap.at(nx, ny),
                             Pixel::Clear,
-                            "{shape:?} at {x},{y}:\n{}",
+                            "{name} at {x},{y}:\n{}",
                             draw(&bitmap)
                         );
                     }
@@ -506,9 +575,10 @@ mod tests {
 
     #[test]
     fn test_outlines_are_closed() {
-        // No white pixel of the arrow or hand touches the clear outside.
-        for shape in [Shape::Arrow, Shape::Hand] {
-            let bitmap = bitmap(shape);
+        // Art without a halo is white outlined in black: no white pixel
+        // touches the clear outside.
+        for (name, art) in ARTS.iter().filter(|(_, art)| !art.halo) {
+            let bitmap = Bitmap::from_art(art);
             for y in 0..bitmap.height {
                 for x in 0..bitmap.width {
                     if bitmap.at(x, y) != Pixel::White {
@@ -519,6 +589,27 @@ mod tests {
                         assert_ne!(
                             bitmap.at(nx, ny),
                             Pixel::Clear,
+                            "{name} at {x},{y}:\n{}",
+                            draw(&bitmap)
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_badges_leave_the_arrow_whole() {
+        let arrow = Bitmap::from_art(&ARROW);
+        for &shape in BADGED {
+            let bitmap = bitmap(shape);
+            assert_eq!(bitmap.hotspot, arrow.hotspot);
+            for y in 0..arrow.height {
+                for x in 0..arrow.width {
+                    if arrow.at(x, y) != Pixel::Clear {
+                        assert_eq!(
+                            bitmap.at(x, y),
+                            arrow.at(x, y),
                             "{shape:?} at {x},{y}:\n{}",
                             draw(&bitmap)
                         );
@@ -555,6 +646,8 @@ mod tests {
         assert_eq!(shape("top_right_corner"), Shape::SizeNesw);
         assert_eq!(shape("sb_h_double_arrow"), Shape::SizeWe);
         assert_eq!(shape("text"), Shape::IBeam);
+        assert_eq!(shape("wait"), Shape::Wait);
+        assert_eq!(shape("progress"), Shape::Progress);
     }
 
     #[test]
