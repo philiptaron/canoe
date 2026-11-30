@@ -479,9 +479,12 @@ impl State {
         }
     }
 
-    /// Where each minimized window's desktop icon is: its output and its
-    /// image's rectangle there, in logical pixels.
-    pub fn desktop_icon_rects(&self) -> Vec<(canoe::WindowId, Output, Rectangle<i32, Logical>)> {
+    /// Where each minimized window's desktop icon is: its output, its
+    /// image's rectangle there, in logical pixels, and whether it is drawn
+    /// above windows.
+    pub fn desktop_icon_rects(
+        &self,
+    ) -> Vec<(canoe::WindowId, Output, Rectangle<i32, Logical>, bool)> {
         let context = self.context.borrow();
         let mut rects = Vec::new();
         for (&output_id, output) in &context.outputs {
@@ -495,13 +498,13 @@ impl State {
             // The desktop covers its output, so its pixels count from the
             // output's corner.
             let device = desktop.scale.device();
-            for (window_id, (x, y, w, h)) in desktop.icon_rects() {
+            for (window_id, (x, y, w, h), above) in desktop.icon_rects() {
                 let logical = |v: i32| (v as f64 / device).round() as i32;
                 let rect = Rectangle::new(
                     (logical(x), logical(y)).into(),
                     (logical(w), logical(h)).into(),
                 );
-                rects.push((window_id, managed.output.clone(), rect));
+                rects.push((window_id, managed.output.clone(), rect, above));
             }
         }
         rects
@@ -515,8 +518,8 @@ impl State {
             let surface = window.wl_surface();
             let geometry = rects
                 .iter()
-                .find(|(id, _, _)| *id == window.id)
-                .map(|(_, output, rect)| (output.clone(), *rect));
+                .find(|(id, ..)| *id == window.id)
+                .map(|(_, output, rect, _)| (output.clone(), *rect));
             if let Some(icon) = super::protocols::iconlet::icon_surface(surface) {
                 for output in self.outputs.iter().map(|o| &o.output) {
                     let on = geometry.as_ref().filter(|(o, _)| o == output);
@@ -534,7 +537,7 @@ impl State {
         // out the desktop without the icon.
         let icons: Vec<(canoe::WindowId, Rectangle<i32, Logical>)> = rects
             .iter()
-            .filter_map(|(id, output, rect)| {
+            .filter_map(|(id, output, rect, _)| {
                 let origin = self.output_geometry(output)?.loc;
                 Some((*id, Rectangle::new(origin + rect.loc, rect.size)))
             })

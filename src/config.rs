@@ -709,6 +709,8 @@ struct RuleFile {
     title_regex: Option<String>,
     force_ssd: Option<bool>,
     swallow_top: Option<i32>,
+    icon_anchor: Option<crate::rule::IconAnchor>,
+    icon_above_windows: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1137,6 +1139,8 @@ fn rules_from_file(rules: Vec<RuleFile>) -> Vec<Rule> {
                 require_no_parent,
                 force_ssd: rule.force_ssd.unwrap_or(false),
                 swallow_top: rule.swallow_top,
+                icon_anchor: rule.icon_anchor,
+                icon_above_windows: rule.icon_above_windows,
             }
         })
         .collect()
@@ -1286,6 +1290,37 @@ mod tests {
         assert_eq!(prefixes, &vec!["mate-".to_string()]);
         assert_eq!(rule.require_csd_only, None);
         assert_eq!(rule.require_no_parent, None);
+    }
+
+    #[test]
+    fn test_rule_parsing_icon_placement() {
+        let contents = r#"
+            [[rules]]
+            match_app_id = "lucent"
+            icon_anchor = "top-right"
+            icon_above_windows = true
+
+            [[rules]]
+            match_app_id = "foot"
+        "#;
+
+        let file_config = toml::from_str::<FileConfig>(contents).expect("parse config");
+        let rules = rules_from_file(file_config.rules.expect("rules present"));
+
+        assert_eq!(
+            rules[0].icon_anchor,
+            Some(crate::rule::IconAnchor::TopRight)
+        );
+        assert_eq!(rules[0].icon_above_windows, Some(true));
+        assert_eq!(rules[1].icon_anchor, None);
+        assert_eq!(rules[1].icon_above_windows, None);
+
+        let contents = r#"
+            [[rules]]
+            match_app_id = "lucent"
+            icon_anchor = "upper-right"
+        "#;
+        assert!(toml::from_str::<FileConfig>(contents).is_err());
     }
 
     #[test]

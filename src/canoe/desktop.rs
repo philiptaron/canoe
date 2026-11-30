@@ -9,6 +9,7 @@ use super::render::{ColorGlyphs, Renderer};
 use super::scale::{FractionalSurface, Origin, Scale};
 use super::surface::{Buffer, LayerSurface, Region, Surface};
 use super::{OutputId, WindowId};
+use crate::rule::IconAnchor;
 
 // Icon layout constants (logical pixels)
 pub const ICON_SIZE: i32 = 48;
@@ -27,6 +28,10 @@ pub struct DesktopIcon {
     pub icon: Option<Rc<tiny_skia::Pixmap>>,
     /// The client draws the icon image itself, so only the label is drawn.
     pub client_drawn: bool,
+    /// The corner the icon sits in.
+    pub anchor: IconAnchor,
+    /// The icon is drawn above windows, on [`DesktopSurface::above`].
+    pub above: bool,
 }
 
 /// Computed icon cell on the desktop surface, in buffer pixels.
@@ -36,9 +41,15 @@ struct DesktopIconLayout {
     y: i32,
     width: i32,
     height: i32,
+    anchor: IconAnchor,
+    above: bool,
 }
 
 /// Desktop surface with minimized window icons.
+/// An icon's window, the (x, y, width, height) of its image in buffer pixels,
+/// and whether it is drawn above windows.
+pub type IconRect = (WindowId, (i32, i32, i32, i32), bool);
+
 pub struct DesktopSurface {
     pub surface: Surface,
     pub layer_surface: LayerSurface,
@@ -56,6 +67,11 @@ pub struct DesktopSurface {
     pub icon_cols: i32,
     icons: Vec<DesktopIconLayout>,
     pub dirty: bool,
+    /// The icons drawn above windows (`icon_above_windows`), over the same
+    /// area as the desktop. It has no role: the compositor draws it between
+    /// the windows and the top layer.
+    pub above: Surface,
+    above_buffer: Option<Buffer>,
 }
 
 impl DesktopSurface {
@@ -81,6 +97,8 @@ impl DesktopSurface {
             icon_cols: 1,
             icons: Vec::new(),
             dirty: true,
+            above: Surface::new(),
+            above_buffer: None,
         }
     }
 
@@ -188,6 +206,7 @@ impl DesktopSurface {
 
         if desktop_icons.is_empty() {
             self.icons.clear();
+            self.above_buffer = None;
             return;
         }
 
@@ -198,39 +217,58 @@ impl DesktopSurface {
             return;
         }
 
-        // Compute icon grid layout (bottom-left, left-to-right, then
-        // bottom-to-top), in logical pixels taken to buffer pixels.
+        // Each corner's icons stack away from it: rows of `cols` along the
+        // corner's edge, the next row further in. The default corner is the
+        // bottom-left one, filled left to right, then bottom to top. Icons
+        // come grouped by corner, in logical pixels taken to buffer pixels.
         let cell_w = scale.px(ICON_CELL_WIDTH);
         let cell_h = scale.px(ICON_CELL_HEIGHT);
         let cols = ((buf_w - scale.px(ICON_MARGIN * 2)) / cell_w.max(1)).max(1);
         self.icon_cols = cols;
 
         let mut layouts = Vec::with_capacity(desktop_icons.len());
+        let mut in_corner = 0;
         for (i, icon) in desktop_icons.iter().enumerate() {
-            let col = i as i32 % cols;
-            let row = i as i32 / cols;
-            let x = scale.px(ICON_MARGIN + col * ICON_CELL_WIDTH);
-            let y = buf_h - scale.px(ICON_MARGIN + ICON_CELL_HEIGHT + row * ICON_CELL_HEIGHT);
+            if i > 0 && desktop_icons[i - 1].anchor != icon.anchor {
+                in_corner = 0;
+            }
+            let (x, y) = icon_cell(icon.anchor, in_corner, cols, buf_w, buf_h, &scale);
+            in_corner += 1;
             layouts.push(DesktopIconLayout {
                 window_id: icon.window_id,
                 x,
                 y,
                 width: cell_w,
                 height: cell_h,
+                anchor: icon.anchor,
+                above: icon.above,
             });
         }
         self.icons = layouts;
 
-        // Now render each icon
-        let Some(buffer) = self.buffer.clone() else {
-            return;
-        };
-        buffer.draw(|pixels| {
+        // The icons above windows get a buffer of their own, over the same
+        // area, transparent but for them.
+        if desktop_icons.iter().any(|icon| icon.above) {
+            let reuse = self
+                .above_buffer
+                .as_ref()
+                .is_some_and(|b| b.width() == buf_w && b.height() == buf_h);
+            if !reuse {
+                self.above_buffer = Buffer::new(buf_w, buf_h);
+            }
+            if let Some(buffer) = self.above_buffer.as_ref() {
+                buffer.draw(|pixels| pixels.fill(0));
+            }
+        } else {
+            self.above_buffer = None;
+        }
+
+        // Now render each icon, on the desktop or above windows.
+        let selected = self.selected_icon;
+        let draw_layer = |pixels: &mut [u8], above: bool| {
             let Some(mut renderer) = Renderer::new(pixels, buf_w, buf_h) else {
                 return;
             };
-
-            let selected = self.selected_icon;
 
             // Render order: non-selected first, selected last so its (possibly
             // wider) label overlays neighbouring labels.
@@ -247,6 +285,9 @@ impl DesktopSurface {
 
             for &i in &order {
                 let icon = &desktop_icons[i];
+                if icon.above != above {
+                    continue;
+                }
                 let layout = &self.icons[i];
                 let is_selected = selected == Some(icon.window_id);
                 let color_glyphs = if is_selected {
@@ -378,9 +419,14 @@ impl DesktopSurface {
                     0,
                 );
             }
-        });
+        };
+        if let Some(buffer) = self.buffer.clone() {
+            buffer.draw(|pixels| draw_layer(pixels, false));
+        }
+        if let Some(buffer) = self.above_buffer.clone() {
+            buffer.draw(|pixels| draw_layer(pixels, true));
+        }
     }
-
     /// Hit test: return the window id of the icon at the given surface-local
     /// coordinates. Coordinates are in logical (surface-local) pixels;
     /// layouts are stored in buffer pixels.
@@ -398,17 +444,45 @@ impl DesktopSurface {
         None
     }
 
+    /// Whether an icon drawn above windows is at the given surface-local
+    /// coordinates, in logical pixels: it then takes the click before any
+    /// window does.
+    pub fn above_icon_at(&self, x: i32, y: i32) -> bool {
+        self.icon_at(x, y).is_some_and(|window_id| {
+            self.icons
+                .iter()
+                .any(|layout| layout.window_id == window_id && layout.above)
+        })
+    }
+
     /// The window and the rectangle of each icon's image (its label left
-    /// out), in buffer pixels.
-    pub fn icon_rects(&self) -> Vec<(WindowId, (i32, i32, i32, i32))> {
+    /// out), in buffer pixels, and whether it is drawn above windows.
+    pub fn icon_rects(&self) -> Vec<IconRect> {
         let icon_px = self.scale.px(ICON_SIZE);
         self.icons
             .iter()
             .map(|layout| {
                 let x = layout.x + (layout.width - icon_px) / 2;
-                (layout.window_id, (x, layout.y, icon_px, icon_px))
+                (
+                    layout.window_id,
+                    (x, layout.y, icon_px, icon_px),
+                    layout.above,
+                )
             })
             .collect()
+    }
+
+    /// The corners with icons, in the order their icons come: the range of
+    /// each one's icons, and the corner.
+    pub fn icon_corners(&self) -> Vec<(std::ops::Range<usize>, IconAnchor)> {
+        let mut corners: Vec<(std::ops::Range<usize>, IconAnchor)> = Vec::new();
+        for (i, layout) in self.icons.iter().enumerate() {
+            match corners.last_mut() {
+                Some((range, anchor)) if *anchor == layout.anchor => range.end = i + 1,
+                _ => corners.push((i..i + 1, layout.anchor)),
+            }
+        }
+        corners
     }
 
     /// Find the index of the currently selected icon.
@@ -464,7 +538,44 @@ impl DesktopSurface {
                 .damage_buffer(0, 0, self.buf_width, self.buf_height);
             self.surface.commit();
         }
+        match self.above_buffer {
+            Some(ref buffer) => {
+                // The same size and scale as the desktop's own buffer.
+                self.above.set_buffer_scale(1);
+                self.above.set_destination(self.width, self.height);
+                self.above.attach(Some(buffer), 0, 0);
+                self.above
+                    .damage_buffer(0, 0, buffer.width(), buffer.height());
+            }
+            None => self.above.attach(None, 0, 0),
+        }
+        self.above.commit();
     }
+}
+
+/// The top-left of the `index`th icon cell in `anchor`'s corner of a
+/// `buf_w` by `buf_h` buffer, `cols` cells to a row, in buffer pixels.
+fn icon_cell(
+    anchor: IconAnchor,
+    index: usize,
+    cols: i32,
+    buf_w: i32,
+    buf_h: i32,
+    scale: &Scale,
+) -> (i32, i32) {
+    let col = index as i32 % cols;
+    let row = index as i32 / cols;
+    let x = if anchor.is_right() {
+        buf_w - scale.px(ICON_MARGIN + (col + 1) * ICON_CELL_WIDTH)
+    } else {
+        scale.px(ICON_MARGIN + col * ICON_CELL_WIDTH)
+    };
+    let y = if anchor.is_top() {
+        scale.px(ICON_MARGIN + row * ICON_CELL_HEIGHT)
+    } else {
+        buf_h - scale.px(ICON_MARGIN + ICON_CELL_HEIGHT + row * ICON_CELL_HEIGHT)
+    };
+    (x, y)
 }
 
 /// The part of a desktop surface of `surface_size` on an output at

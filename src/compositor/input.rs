@@ -824,6 +824,24 @@ impl State {
             return hit;
         }
 
+        // Desktop icons drawn above windows take their clicks first.
+        {
+            let context = self.context.borrow();
+            if let Some(out) = context.outputs.get(&output_id) {
+                let out = out.borrow();
+                if let Some(desktop) = out.desktop_surface.as_ref() {
+                    let local = location - output_loc;
+                    if desktop.above_icon_at(local.x.floor() as i32, local.y.floor() as i32) {
+                        return Hit::Canoe {
+                            target: PointerTarget::Desktop(output_id),
+                            local,
+                            window: None,
+                        };
+                    }
+                }
+            }
+        }
+
         for window in self.windows.iter().rev() {
             // A fullscreen window shows on its output only, not where it
             // would be as a window, which may reach into other outputs.

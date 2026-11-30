@@ -42,6 +42,41 @@ impl Pattern {
     }
 }
 
+/// The corner of its output a minimized window's desktop icon sits in.
+/// Icons in the same corner stack away from it in rows, the first row
+/// along the corner's edge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum IconAnchor {
+    #[default]
+    BottomLeft,
+    BottomRight,
+    TopLeft,
+    TopRight,
+}
+
+impl IconAnchor {
+    /// Whether the icons' rows start at the top of the output.
+    pub fn is_top(self) -> bool {
+        matches!(self, Self::TopLeft | Self::TopRight)
+    }
+
+    /// Whether the icons' rows start at the right of the output.
+    pub fn is_right(self) -> bool {
+        matches!(self, Self::BottomRight | Self::TopRight)
+    }
+
+    /// The order the corners' icons come in, the default corner first.
+    pub fn rank(self) -> u8 {
+        match self {
+            Self::BottomLeft => 0,
+            Self::BottomRight => 1,
+            Self::TopLeft => 2,
+            Self::TopRight => 3,
+        }
+    }
+}
+
 /// A window rule that matches windows and applies settings
 #[derive(Debug, Clone, Default)]
 pub struct Rule {
@@ -66,6 +101,10 @@ pub struct Rule {
     pub force_ssd: bool,
     /// Pixels to swallow from the top of matching windows
     pub swallow_top: Option<i32>,
+    /// The corner the window's desktop icon sits in
+    pub icon_anchor: Option<IconAnchor>,
+    /// Whether the window's desktop icon is drawn above windows
+    pub icon_above_windows: Option<bool>,
 }
 
 impl Rule {
@@ -154,6 +193,12 @@ pub fn apply_rules(
             if let Some(swallow_top) = rule.swallow_top {
                 applied.swallow_top = Some(swallow_top);
             }
+            if let Some(icon_anchor) = rule.icon_anchor {
+                applied.icon_anchor = Some(icon_anchor);
+            }
+            if let Some(icon_above_windows) = rule.icon_above_windows {
+                applied.icon_above_windows = Some(icon_above_windows);
+            }
         }
     }
 
@@ -165,6 +210,8 @@ pub fn apply_rules(
 pub struct AppliedRules {
     pub force_ssd: bool,
     pub swallow_top: Option<i32>,
+    pub icon_anchor: Option<IconAnchor>,
+    pub icon_above_windows: Option<bool>,
 }
 
 #[cfg(test)]
@@ -220,5 +267,31 @@ mod tests {
 
         let applied = apply_rules(&rules, Some("foot"), None, Some(3), false);
         assert!(!applied.force_ssd);
+    }
+
+    #[test]
+    fn test_apply_rules_icon_placement() {
+        let rules = vec![
+            Rule {
+                app_id: Some(vec!["lucent".to_string()]),
+                icon_anchor: Some(IconAnchor::TopRight),
+                icon_above_windows: Some(true),
+                ..Default::default()
+            },
+            Rule {
+                app_id_prefixes: Some(vec!["luc".to_string()]),
+                icon_anchor: Some(IconAnchor::BottomRight),
+                ..Default::default()
+            },
+        ];
+
+        // A later rule's corner wins; what it leaves out, the earlier sets.
+        let applied = apply_rules(&rules, Some("lucent"), None, Some(3), false);
+        assert_eq!(applied.icon_anchor, Some(IconAnchor::BottomRight));
+        assert_eq!(applied.icon_above_windows, Some(true));
+
+        let applied = apply_rules(&rules, Some("foot"), None, Some(3), false);
+        assert_eq!(applied.icon_anchor, None);
+        assert_eq!(applied.icon_above_windows, None);
     }
 }

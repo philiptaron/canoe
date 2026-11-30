@@ -386,12 +386,29 @@ A matching rule can set:
 : Hide that many pixels at the top of the window, e.g. to remove a
   program's own titlebar.
 
+**icon_anchor** = *CORNER*
+: Put the window's desktop icon, or its iconlet, in that corner of the
+  output: **bottom-left** (the default), **bottom-right**, **top-left** or
+  **top-right**. Icons fill each corner in rows away from its edge, starting
+  at the corner.
+
+**icon_above_windows** = true
+: Show the window's desktop icon above windows instead of under them, so it
+  stays in sight, e.g. for an iconlet that counts something.
+
+Where several matching rules set the same thing, the last one wins.
+
 ```
 [[rules]]
 match_app_id = ["firefox", "firefox-esr"]
 match_props = "toplevel"
 force_ssd = true
 swallow_top = 48
+
+[[rules]]
+match_app_id = "lucent"
+icon_anchor = "top-right"
+icon_above_windows = true
 ```
 
 # SCREEN SHARING

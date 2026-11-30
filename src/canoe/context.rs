@@ -620,6 +620,16 @@ impl Context {
         }
         window.set_swallow_top(applied.swallow_top.unwrap_or(0));
 
+        let icon_anchor = applied.icon_anchor.unwrap_or_default();
+        let icon_above_windows = applied.icon_above_windows.unwrap_or(false);
+        if (window.icon_anchor, window.icon_above_windows) != (icon_anchor, icon_above_windows) {
+            window.icon_anchor = icon_anchor;
+            window.icon_above_windows = icon_above_windows;
+            if window.hidden {
+                self.mark_all_desktops_dirty();
+            }
+        }
+
         // Inform the client which window-management capabilities apply.
         // Regular windows: full set.
         // Fixed-size toplevels: no maximize/fullscreen, but minimize stays.
@@ -3355,7 +3365,14 @@ impl Context {
         // Collect window data into a temp vec to avoid holding borrow of self.windows
         // while calling self.get_icon.
         #[allow(clippy::type_complexity)]
-        let mut entries: Vec<((bool, u64), WindowId, String, Option<String>, bool)> = self
+        let mut entries: Vec<(
+            (u8, bool, u64),
+            WindowId,
+            String,
+            Option<String>,
+            bool,
+            (crate::rule::IconAnchor, bool),
+        )> = self
             .windows
             .iter()
             .filter_map(|(&window_id, window)| {
@@ -3380,8 +3397,11 @@ impl Context {
                     .or_else(|| w.app_id.clone())
                     .unwrap_or_else(|| format!("Window {}", window_id));
                 let app_id = w.app_id.clone();
-                let order = (!w.iconlet, w.minimize_seq);
-                Some((order, window_id, title, app_id, w.icon_surface))
+                // Each corner's icons together, the default corner's first;
+                // within a corner, iconlets first, then in minimize order.
+                let order = (w.icon_anchor.rank(), !w.iconlet, w.minimize_seq);
+                let placement = (w.icon_anchor, w.icon_above_windows);
+                Some((order, window_id, title, app_id, w.icon_surface, placement))
             })
             .collect();
         drop(output_ref);
@@ -3390,20 +3410,24 @@ impl Context {
 
         entries
             .into_iter()
-            .map(|(_, window_id, title, app_id, client_drawn)| {
-                let icon = if client_drawn {
-                    None
-                } else {
-                    self.window_icon(window_id, icon_size_px)
-                };
-                super::desktop::DesktopIcon {
-                    window_id,
-                    title,
-                    app_id,
-                    icon,
-                    client_drawn,
-                }
-            })
+            .map(
+                |(_, window_id, title, app_id, client_drawn, (anchor, above))| {
+                    let icon = if client_drawn {
+                        None
+                    } else {
+                        self.window_icon(window_id, icon_size_px)
+                    };
+                    super::desktop::DesktopIcon {
+                        window_id,
+                        title,
+                        app_id,
+                        icon,
+                        client_drawn,
+                        anchor,
+                        above,
+                    }
+                },
+            )
             .collect()
     }
 
@@ -3693,7 +3717,7 @@ impl Context {
             return;
         }
         let current = desktop.selected_icon_index().unwrap_or(0);
-        let new_idx = icon_grid_step(current, count, desktop.icon_cols, dx, dy);
+        let new_idx = icon_step(current, &desktop.icon_corners(), desktop.icon_cols, dx, dy);
 
         if let Some(window_id) = desktop.icon_window_at_index(new_idx) {
             desktop.selected_icon = Some(window_id);
@@ -4748,9 +4772,103 @@ fn icon_grid_step(current: usize, count: usize, cols: i32, dx: i32, dy: i32) -> 
     next as usize
 }
 
+/// The index of the desktop icon (dx, dy) away from `current`, among icons
+/// grouped by corner (`corners`, each with the range of its icons), each
+/// corner's laid out `cols` to a row away from the corner's edge.
+///
+/// Up and down move within the corner, as [`icon_grid_step`] does in the
+/// default one, with "up" towards the top of the output in every corner.
+/// Sideways steps follow the output too: in a right-hand corner the icons
+/// come right to left. One that leaves its corner goes on into the next
+/// corner, the way its icons come in that direction, wrapping around after
+/// the last corner; with icons in one corner only, it wraps within it.
+fn icon_step(
+    current: usize,
+    corners: &[(std::ops::Range<usize>, crate::rule::IconAnchor)],
+    cols: i32,
+    dx: i32,
+    dy: i32,
+) -> usize {
+    let Some(at) = corners
+        .iter()
+        .position(|(range, _)| range.contains(&current))
+    else {
+        return current;
+    };
+    let (range, anchor) = &corners[at];
+    let local = current - range.start;
+    if dy != 0 {
+        // Rows grow down from a top corner.
+        let dy = if anchor.is_top() { -dy } else { dy };
+        return range.start + icon_grid_step(local, range.len(), cols, 0, dy);
+    }
+    // How a step to the right runs through a corner's icons.
+    let step = |anchor: crate::rule::IconAnchor| if anchor.is_right() { -dx } else { dx };
+    let next = local as i32 + step(*anchor);
+    if (0..range.len() as i32).contains(&next) {
+        return range.start + next as usize;
+    }
+    if corners.len() == 1 {
+        return range.start + icon_grid_step(local, range.len(), cols, step(*anchor), 0);
+    }
+    let (range, anchor) =
+        &corners[(at as i32 + dx.signum()).rem_euclid(corners.len() as i32) as usize];
+    if step(*anchor) > 0 {
+        range.start
+    } else {
+        range.end - 1
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn icon_steps_in_one_corner_are_the_grid_steps() {
+        use crate::rule::IconAnchor;
+        let corners = [(0..7, IconAnchor::BottomLeft)];
+        for current in 0..7 {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                assert_eq!(
+                    icon_step(current, &corners, 3, dx, dy),
+                    icon_grid_step(current, 7, 3, dx, dy),
+                    "from {current} by ({dx}, {dy})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn icon_steps_follow_the_output_in_other_corners() {
+        use crate::rule::IconAnchor;
+        // Top right: 0 1 2 right to left along the top, then 3 4 below.
+        let corners = [(0..5, IconAnchor::TopRight)];
+        // Right goes towards the corner, left away from it.
+        assert_eq!(icon_step(1, &corners, 3, 1, 0), 0);
+        assert_eq!(icon_step(1, &corners, 3, -1, 0), 2);
+        // Down goes into the second row, up back to the first.
+        assert_eq!(icon_step(0, &corners, 3, 0, 1), 3);
+        assert_eq!(icon_step(3, &corners, 3, 0, -1), 0);
+        assert_eq!(icon_step(0, &corners, 3, 0, -1), 0);
+    }
+
+    #[test]
+    fn sideways_icon_steps_run_on_into_the_next_corner() {
+        use crate::rule::IconAnchor;
+        let corners = [(0..2, IconAnchor::BottomLeft), (2..4, IconAnchor::TopRight)];
+        // Right off the bottom-left corner's last icon: the top-right
+        // corner's icons come right to left, so in at its far end.
+        assert_eq!(icon_step(1, &corners, 3, 1, 0), 3);
+        // Right off the top-right corner's corner icon: on, wrapping, to the
+        // bottom-left corner's first.
+        assert_eq!(icon_step(2, &corners, 3, 1, 0), 0);
+        // Left off the bottom-left corner's first: the top-right corner, in
+        // at its corner icon.
+        assert_eq!(icon_step(0, &corners, 3, -1, 0), 2);
+        // Up and down stay in the corner.
+        assert_eq!(icon_step(1, &corners, 3, 0, -1), 1);
+    }
 
     #[test]
     fn icon_grid_steps_up_into_the_rows_above() {
