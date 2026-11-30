@@ -97,8 +97,8 @@ xdg-desktop-portal-wlr; see Installation in the README.
 - Alt+F4 closes the focused window, as in Windows, instead of Super+W, which
   now reaches programs, e.g. Ghostty, which closes a tab with it.
 - Canoe draws its own cursors in the style of Windows 3.x — arrow, pointing
-  hand, resize arrows, I-beam, crosshair, hourglass, arrow with hourglass and
-  slashed circle, as crisp pixels — unless
+  hand, resize arrows, I-beam, crosshair, hourglass, arrow with hourglass,
+  slashed circle and open and closed hands, as crisp pixels — unless
   `xcursor_theme` or `XCURSOR_THEME` names a cursor theme. They need no theme
   installed; `xcursor_theme = "canoe-classic"` picks them explicitly.
 - Every window gets Canoe's titlebar, including GTK 3 and GTK 4 apps, which

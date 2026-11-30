@@ -82,6 +82,51 @@ const HAND: Art = Art {
     halo: false,
 };
 
+/// An open hand, for what can be grabbed and dragged.
+const OPEN_HAND: Art = Art {
+    rows: &[
+        "       ##",
+        "    ###..###",
+        "   #..#..#..#",
+        "   #..#..#..##",
+        "   #..#..#..#.#",
+        "   #..#..#..#.#",
+        "   #..#..#..#.#",
+        " ###..#..#..#.#",
+        "#..#..#..#..#.#",
+        "#..#..#..#..#.#",
+        "#..#..........#",
+        "#.............#",
+        " #............#",
+        "  #...........#",
+        "   #.........#",
+        "    #........#",
+        "    #........#",
+        "    ##########",
+    ],
+    hotspot: (8, 10),
+    halo: false,
+};
+
+/// The hand closed, while dragging what it grabbed.
+const CLOSED_HAND: Art = Art {
+    rows: &[
+        "    ## ## ##",
+        "   #..#..#..##",
+        " ###..#..#..#.#",
+        "#..#..#..#..#.#",
+        "#..#..........#",
+        "#.............#",
+        " #............#",
+        "  #...........#",
+        "   #.........#",
+        "    #........#",
+        "    ##########",
+    ],
+    hotspot: (8, 5),
+    halo: false,
+};
+
 /// The small hourglass beside the arrow while a program works in the
 /// background.
 const PROGRESS_BADGE: Art = Art {
@@ -288,6 +333,8 @@ enum Shape {
     Wait,
     Progress,
     NotAllowed,
+    Grab,
+    Grabbing,
 }
 
 /// The shape drawn for cursor `name`, a CSS name or one of the older X11
@@ -305,7 +352,9 @@ fn shape(name: &str) -> Shape {
         "ne-resize" | "sw-resize" | "nesw-resize" | "top_right_corner" | "bottom_left_corner" => {
             Shape::SizeNesw
         }
-        "all-scroll" | "all-resize" | "move" | "grabbing" | "dnd-move" | "fleur" => Shape::SizeAll,
+        "all-scroll" | "all-resize" | "move" | "dnd-move" | "fleur" => Shape::SizeAll,
+        "grab" | "openhand" => Shape::Grab,
+        "grabbing" | "closedhand" => Shape::Grabbing,
         "text" | "vertical-text" | "xterm" => Shape::IBeam,
         "crosshair" | "cell" | "cross" | "tcross" => Shape::Cross,
         "wait" | "watch" => Shape::Wait,
@@ -478,6 +527,8 @@ fn bitmap(shape: Shape) -> Bitmap {
             Bitmap::from_art(&ARROW).with_badge(&Bitmap::from_art(&PROGRESS_BADGE), (13, 10))
         }
         Shape::NotAllowed => Bitmap::from_art(&NOT_ALLOWED),
+        Shape::Grab => Bitmap::from_art(&OPEN_HAND),
+        Shape::Grabbing => Bitmap::from_art(&CLOSED_HAND),
     }
 }
 
@@ -530,6 +581,8 @@ mod tests {
         Shape::Wait,
         Shape::Progress,
         Shape::NotAllowed,
+        Shape::Grab,
+        Shape::Grabbing,
     ];
 
     /// The arrow with a badge beside it.
@@ -539,6 +592,8 @@ mod tests {
     const ARTS: &[(&str, &Art)] = &[
         ("ARROW", &ARROW),
         ("HAND", &HAND),
+        ("OPEN_HAND", &OPEN_HAND),
+        ("CLOSED_HAND", &CLOSED_HAND),
         ("PROGRESS_BADGE", &PROGRESS_BADGE),
         ("SIZE_NS", &SIZE_NS),
         ("SIZE_NWSE", &SIZE_NWSE),
@@ -681,6 +736,9 @@ mod tests {
         assert_eq!(shape("progress"), Shape::Progress);
         assert_eq!(shape("not-allowed"), Shape::NotAllowed);
         assert_eq!(shape("dnd-no-drop"), Shape::NotAllowed);
+        assert_eq!(shape("grab"), Shape::Grab);
+        assert_eq!(shape("grabbing"), Shape::Grabbing);
+        assert_eq!(shape("move"), Shape::SizeAll);
     }
 
     #[test]
