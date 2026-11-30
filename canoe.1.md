@@ -12,6 +12,8 @@ canoe - a stacking Wayland compositor with Win 3.x looks
 
 **canoe** **\-\-share-picker**
 
+**canoe** **\-\-launcher**
+
 **canoe** **-h** | **-V**
 
 # DESCRIPTION
@@ -63,6 +65,11 @@ Programs Canoe launches find it through **DISPLAY**.
 **\-\-share-picker**
 : Act as the screen-sharing chooser of **xdg-desktop-portal-wlr**: ask the
   running Canoe what to share, print the answer and exit. See SCREEN SHARING.
+
+**\-\-launcher**
+: Show Canoe's application launcher in the running session, and run the
+  application picked. Pick it as the launcher with
+  `launcher_cmd = ["canoe", "--launcher"]`. See LAUNCHER.
 
 **-h**, **\-\-help**
 : Print a short help and exit.
@@ -218,7 +225,8 @@ setting with its default comes with Canoe as *contrib/canoe.toml*.
 : Programs for the launcher, terminal and screen locker shortcuts. Each is a
   program name or an argv array, e.g. `["swaylock", "-f", "-c", "000000"]`.
   A plain string is not run through a shell. Defaults: "fuzzel", "foot",
-  "swaylock".
+  "swaylock". A command naming the program **canoe** runs the Canoe of the
+  session, whatever **PATH** finds.
 
 **startup_cmds**
 : Programs launched once when Canoe has set up the desktop, in order, without
@@ -410,6 +418,30 @@ match_app_id = "lucent"
 icon_anchor = "top-right"
 icon_above_windows = true
 ```
+
+# LAUNCHER
+
+**canoe \-\-launcher** lists the applications of the desktop entries in the
+*applications* directories of **XDG_DATA_HOME** and **XDG_DATA_DIRS**, leaving
+out those hidden, meant for other desktops, or whose **TryExec** program is
+missing. Typing finds them by name, generic name, keywords, desktop file ID
+or program; the best match comes first, whatever was run before.
+
+**Up**, **Down**, **Tab**, **Shift+Tab**, **Page Up**, **Page Down**
+: Move the selection.
+
+**Return**, a click
+: Run the selected application and close.
+
+**Escape**
+: Close without running anything.
+
+**Ctrl+W**, **Ctrl+U**
+: Delete the word before the cursor, or everything before it.
+
+The application runs in a systemd scope of its own, and is focused when its
+window opens. Applications with **Terminal=true** run in **terminal_cmd**,
+followed by **-e** and their command.
 
 # SCREEN SHARING
 

@@ -349,6 +349,23 @@ launcher_cmd = "fuzzel"
 launcher_cmd = ["fuzzel", "--dmenu"]
 ```
 
+Canoe has a launcher of its own, which you pick with:
+
+```toml
+launcher_cmd = ["canoe", "--launcher"]
+```
+
+It lists the applications installed for your session, from the desktop
+entries in the `applications` directories of `XDG_DATA_HOME` and
+`XDG_DATA_DIRS`, and finds them by name, generic name ("Web Browser"),
+keywords, desktop file ID or program as you type. Up, Down, Tab and the page
+keys move the selection, Return or a click runs it, Escape closes the
+launcher. The best match comes first, and the order never changes with what
+you ran before. Each application runs in a systemd scope of its own, and
+applications with `Terminal=true` run in `terminal_cmd`, which has to take
+the command after `-e`, as xterm does (foot ignores the `-e`). A command that
+names the program `canoe`, like this one, runs the Canoe of the session.
+
 The terminal defaults to `foot`. Override it the same way:
 
 ```toml

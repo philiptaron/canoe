@@ -9,6 +9,8 @@ canoe \- a stacking Wayland compositor with Win 3.x looks
 .PP
 \f[B]canoe\f[R] \f[B]\-\-share\-picker\f[R]
 .PP
+\f[B]canoe\f[R] \f[B]\-\-launcher\f[R]
+.PP
 \f[B]canoe\f[R] \f[B]\-h\f[R] | \f[B]\-V\f[R]
 .SH DESCRIPTION
 Canoe is a stacking Wayland compositor and window manager.
@@ -68,6 +70,13 @@ Act as the screen\-sharing chooser of
 \f[B]xdg\-desktop\-portal\-wlr\f[R]: ask the running Canoe what to
 share, print the answer and exit.
 See SCREEN SHARING.
+.TP
+\f[B]\-\-launcher\f[R]
+Show Canoe\(cqs application launcher in the running session, and run the
+application picked.
+Pick it as the launcher with
+\f[CR]launcher_cmd = [\(dqcanoe\(dq, \(dq\-\-launcher\(dq]\f[R].
+See LAUNCHER.
 .TP
 \f[B]\-h\f[R], \f[B]\-\-help\f[R]
 Print a short help and exit.
@@ -232,6 +241,8 @@ Each is a program name or an argv array,
 e.g.\ \f[CR][\(dqswaylock\(dq, \(dq\-f\(dq, \(dq\-c\(dq, \(dq000000\(dq]\f[R].
 A plain string is not run through a shell.
 Defaults: \(lqfuzzel\(rq, \(lqfoot\(rq, \(lqswaylock\(rq.
+A command naming the program \f[B]canoe\f[R] runs the Canoe of the
+session, whatever \f[B]PATH\f[R] finds.
 .TP
 \f[B]startup_cmds\f[R]
 Programs launched once when Canoe has set up the desktop, in order,
@@ -447,6 +458,31 @@ match_app_id = \(dqlucent\(dq
 icon_anchor = \(dqtop\-right\(dq
 icon_above_windows = true
 .EE
+.SH LAUNCHER
+\f[B]canoe \-\-launcher\f[R] lists the applications of the desktop
+entries in the \f[I]applications\f[R] directories of
+\f[B]XDG_DATA_HOME\f[R] and \f[B]XDG_DATA_DIRS\f[R], leaving out those
+hidden, meant for other desktops, or whose \f[B]TryExec\f[R] program is
+missing.
+Typing finds them by name, generic name, keywords, desktop file ID or
+program; the best match comes first, whatever was run before.
+.TP
+\f[B]Up\f[R], \f[B]Down\f[R], \f[B]Tab\f[R], \f[B]Shift+Tab\f[R], \f[B]Page Up\f[R], \f[B]Page Down\f[R]
+Move the selection.
+.TP
+\f[B]Return\f[R], a click
+Run the selected application and close.
+.TP
+\f[B]Escape\f[R]
+Close without running anything.
+.TP
+\f[B]Ctrl+W\f[R], \f[B]Ctrl+U\f[R]
+Delete the word before the cursor, or everything before it.
+.PP
+The application runs in a systemd scope of its own, and is focused when
+its window opens.
+Applications with \f[B]Terminal=true\f[R] run in \f[B]terminal_cmd\f[R],
+followed by \f[B]\-e\f[R] and their command.
 .SH SCREEN SHARING
 Programs share the screen through the screencast portal, which for Canoe
 is \f[B]xdg\-desktop\-portal\-wlr\f[R] (0.8 or newer for single
