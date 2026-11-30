@@ -288,8 +288,8 @@ setting with its default comes with Canoe as *contrib/canoe.toml*.
 : On startup, export **WAYLAND_DISPLAY**, **DISPLAY**, **XDG_CURRENT_DESKTOP**,
   **XDG_SESSION_TYPE** and, if set, **XCURSOR_THEME** and **XCURSOR_SIZE** to
   the systemd user manager and D-Bus activation environment, so portals
-  started on demand find this session. Default: true. The headless backend
-  never exports anything.
+  started on demand find this session. Default: true. Only Canoe on a seat's
+  monitors exports anything, not Canoe nested in a window or headless.
 
 **remember_outputs** = true | false
 : Remember and restore output layouts and the primary output (see MULTIPLE

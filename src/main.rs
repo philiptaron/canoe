@@ -432,9 +432,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Let D-Bus activated services (the screencast portal, above all) find
-    // this session's display. A headless canoe is a test session and must
-    // not take them over from the real one.
-    if args.backend != BackendKind::Headless
+    // this session's display. A canoe in a window or headless is a guest of
+    // the real session and must not take them over from it: they would go
+    // on to its display, and stay there after it closes.
+    if args.backend == BackendKind::Udev
         && state.context.borrow().config.update_activation_environment
     {
         update_activation_environment(&state.context.borrow(), notify_socket.is_some());
