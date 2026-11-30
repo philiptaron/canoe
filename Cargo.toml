@@ -64,6 +64,9 @@ rustybuzz = "0.14"
 unicode-properties = "0.1"
 yeslogic-fontconfig-sys = "6"
 
+# Desktop entries of the apps the launcher offers, and their Exec lines
+freedesktop-desktop-entry = "0.8"
+
 # Regex for window rules
 regex = "1"
 

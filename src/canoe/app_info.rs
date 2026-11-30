@@ -134,7 +134,7 @@ fn parse_desktop_entry(content: &str, locales: &[String]) -> AppInfo {
 /// The `[locale]` suffixes of localized keys that match the user's
 /// language, best first, as the desktop entry spec matches them:
 /// `lang_COUNTRY@MODIFIER`, `lang_COUNTRY`, `lang@MODIFIER`, `lang`.
-fn locale_variants() -> Vec<String> {
+pub fn locale_variants() -> Vec<String> {
     let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .filter_map(|var| std::env::var(var).ok())
@@ -172,7 +172,7 @@ fn locale_variants_of(locale: &str) -> Vec<String> {
 }
 
 /// Return XDG data directories: $XDG_DATA_HOME then $XDG_DATA_DIRS.
-pub(super) fn xdg_data_dirs() -> Vec<PathBuf> {
+pub fn xdg_data_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
 
     // $XDG_DATA_HOME (default: $HOME/.local/share)
