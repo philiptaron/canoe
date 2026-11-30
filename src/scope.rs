@@ -57,19 +57,31 @@ pub fn run(args: Vec<String>) -> i32 {
         eprintln!("canoe: usage: canoe {FLAG} <app-id> -- <program> [args...]");
         return 2;
     };
-    if let Err(e) = enter_scope(app_id, &argv.join(" ")) {
-        eprintln!("canoe: running {} without a scope of its own: {e}", argv[0]);
+    let mut cmd = Command::new(&argv[0]);
+    cmd.args(&argv[1..]);
+    exec_in_scope(app_id, cmd)
+}
+
+/// Execute `cmd` in place of this process, in a new scope named after
+/// `app_id`, or without one if the user manager doesn't make one. Its
+/// standard error goes nowhere; this process's says why it couldn't run.
+/// Returns only if it couldn't, with the exit status to leave with.
+pub fn exec_in_scope(app_id: &str, mut cmd: Command) -> i32 {
+    let program = cmd.get_program().to_string_lossy().into_owned();
+    let description = std::iter::once(cmd.get_program())
+        .chain(cmd.get_args())
+        .map(|arg| arg.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if let Err(e) = enter_scope(app_id, &description) {
+        eprintln!("canoe: running {program} without a scope of its own: {e}");
     }
-    // The program's standard error goes nowhere, but this one stays canoe's,
-    // to say why the program couldn't run: exec() replaces it before it
-    // tries to run the program.
+    // exec() replaces standard error before it tries to run the program, so
+    // keep this one to say why it couldn't.
     let stderr = std::io::stderr().as_fd().try_clone_to_owned();
-    let e = Command::new(&argv[0])
-        .args(&argv[1..])
-        .stderr(Stdio::null())
-        .exec();
+    let e = cmd.stderr(Stdio::null()).exec();
     if let Ok(stderr) = stderr {
-        let _ = writeln!(File::from(stderr), "canoe: failed to run {}: {e}", argv[0]);
+        let _ = writeln!(File::from(stderr), "canoe: failed to run {program}: {e}");
     }
     127
 }
