@@ -37,8 +37,8 @@ While pre-1.0, the minor version is bumped for breaking changes.
 
 - Canoe reads its configuration from `$XDG_CONFIG_HOME/canoe/canoe.toml`.
   Without `XDG_CONFIG_HOME` that is still `~/.config/canoe/canoe.toml`.
-- Canoe draws its own cursors in the style of Windows 3.x — arrow, resize
-  arrows, I-beam, crosshair and hourglass, as crisp pixels — unless
+- Canoe draws its own cursors in the style of Windows 3.x — arrow, pointing
+  hand, resize arrows, I-beam, crosshair and hourglass, as crisp pixels — unless
   `xcursor_theme` or `XCURSOR_THEME` names a cursor theme. They need no theme
   installed; `xcursor_theme = "canoe-classic"` picks them explicitly.
 

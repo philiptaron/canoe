@@ -1,6 +1,6 @@
 //! Canoe's own cursor set, in the style of Windows 3.x: one-bit pixel art,
-//! a white arrow outlined in black and black double-headed arrows for
-//! resizing. Chosen with `xcursor_theme = "canoe-classic"`; needs no cursor
+//! a white arrow and pointing hand outlined in black and black double-headed
+//! arrows for resizing. Chosen with `xcursor_theme = "canoe-classic"`; needs no cursor
 //! theme installed.
 //!
 //! The pixels are scaled up by whole factors only, so they stay crisp.
@@ -49,6 +49,35 @@ const ARROW: Art = Art {
         "        ##",
     ],
     hotspot: (0, 0),
+    halo: false,
+};
+
+/// The pointing hand Windows Help showed over links, for links here too.
+const HAND: Art = Art {
+    rows: &[
+        "     ##",
+        "    #..#",
+        "    #..#",
+        "    #..#",
+        "    #..#",
+        "    #..###",
+        "    #..#..###",
+        "    #..#..#..##",
+        "    #..#..#..#.#",
+        " ## #..#..#..#.#",
+        "#..##..#..#..#.#",
+        "#...#..........#",
+        " #..#..........#",
+        " #.............#",
+        "  #............#",
+        "  #...........#",
+        "   #..........#",
+        "   #.........#",
+        "    #........#",
+        "    #........#",
+        "    ##########",
+    ],
+    hotspot: (5, 0),
     halo: false,
 };
 
@@ -201,6 +230,7 @@ const HOURGLASS: Art = Art {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Shape {
     Arrow,
+    Hand,
     SizeNs,
     SizeWe,
     SizeNwse,
@@ -212,10 +242,11 @@ enum Shape {
 }
 
 /// The shape drawn for cursor `name`, a CSS name or one of the older X11
-/// names. Windows 3.x had no hand, no help and no forbidden cursor, so those
-/// and anything else unknown get the arrow.
+/// names. Windows 3.x had no help and no forbidden cursor, so those and
+/// anything else unknown get the arrow.
 fn shape(name: &str) -> Shape {
     match name {
+        "pointer" | "hand" | "hand1" | "hand2" | "pointing_hand" => Shape::Hand,
         "n-resize" | "s-resize" | "ns-resize" | "row-resize" | "top_side" | "bottom_side"
         | "sb_v_double_arrow" => Shape::SizeNs,
         "e-resize" | "w-resize" | "ew-resize" | "col-resize" | "left_side" | "right_side"
@@ -356,6 +387,7 @@ impl Bitmap {
 fn bitmap(shape: Shape) -> Bitmap {
     match shape {
         Shape::Arrow => Bitmap::from_art(&ARROW),
+        Shape::Hand => Bitmap::from_art(&HAND),
         Shape::SizeNs => Bitmap::from_art(&SIZE_NS),
         Shape::SizeWe => Bitmap::from_art(&SIZE_NS).transposed(),
         Shape::SizeNwse => Bitmap::from_art(&SIZE_NWSE),
@@ -405,6 +437,7 @@ mod tests {
 
     const ALL: &[Shape] = &[
         Shape::Arrow,
+        Shape::Hand,
         Shape::SizeNs,
         Shape::SizeWe,
         Shape::SizeNwse,
@@ -449,12 +482,36 @@ mod tests {
 
     #[test]
     fn test_halo_surrounds_black() {
-        // The arrow is outlined in black itself.
-        for &shape in &ALL[1..] {
+        // The arrow and the hand are outlined in black themselves.
+        for &shape in &ALL[2..] {
             let bitmap = bitmap(shape);
             for y in 0..bitmap.height {
                 for x in 0..bitmap.width {
                     if bitmap.at(x, y) != Pixel::Black {
+                        continue;
+                    }
+                    assert!(x > 0 && y > 0 && x < bitmap.width - 1 && y < bitmap.height - 1);
+                    for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                        assert_ne!(
+                            bitmap.at(nx, ny),
+                            Pixel::Clear,
+                            "{shape:?} at {x},{y}:\n{}",
+                            draw(&bitmap)
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_outlines_are_closed() {
+        // No white pixel of the arrow or hand touches the clear outside.
+        for shape in [Shape::Arrow, Shape::Hand] {
+            let bitmap = bitmap(shape);
+            for y in 0..bitmap.height {
+                for x in 0..bitmap.width {
+                    if bitmap.at(x, y) != Pixel::White {
                         continue;
                     }
                     assert!(x > 0 && y > 0 && x < bitmap.width - 1 && y < bitmap.height - 1);
@@ -491,7 +548,9 @@ mod tests {
     #[test]
     fn test_names() {
         assert_eq!(shape("default"), Shape::Arrow);
-        assert_eq!(shape("pointer"), Shape::Arrow);
+        assert_eq!(shape("pointer"), Shape::Hand);
+        assert_eq!(shape("hand2"), Shape::Hand);
+        assert_eq!(shape("help"), Shape::Arrow);
         assert_eq!(shape("se-resize"), Shape::SizeNwse);
         assert_eq!(shape("top_right_corner"), Shape::SizeNesw);
         assert_eq!(shape("sb_h_double_arrow"), Shape::SizeWe);

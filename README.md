@@ -450,9 +450,10 @@ xcursor_size = 32
 The theme and size are looked up separately: first in `canoe.toml`, then
 `XCURSOR_THEME`/`XCURSOR_SIZE` in the [`[env]`](#environment-variables) table,
 then Canoe's own environment. If none of them names a theme, Canoe draws its
-own cursors, `canoe-classic`, in the style of Windows 3.x: a white arrow,
-black double-headed arrows for resizing, an I-beam, a crosshair and an
-hourglass, as crisp pixels at any scale. The size defaults to 24, where they
+own cursors, `canoe-classic`, in the style of Windows 3.x: a white arrow, the
+pointing hand of Windows Help for links, black double-headed arrows for
+resizing, an I-beam, a crosshair and an hourglass, as crisp pixels at any
+scale. The size defaults to 24, where they
 are drawn one pixel per pixel; 48 doubles them.
 
 No theme has to be installed for Canoe's own cursors. They cover the cursors
