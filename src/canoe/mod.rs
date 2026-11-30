@@ -19,14 +19,15 @@ pub mod window;
 pub use app_info::{app_name, locale_variants, xdg_data_dirs};
 pub use context::Context;
 pub use desktop::{
-    desktop_input_area, regular_weight_font_query, ClientIcon, DesktopSurface, IconTheme,
-    CLIENT_ICON_MAX_EDGE, ICON_SIZE,
+    desktop_input_area, load_named_icon, regular_weight_font_query, ClientIcon, DesktopSurface,
+    IconTheme, CLIENT_ICON_MAX_EDGE, ICON_SIZE,
 };
-pub use font::clusters as text_clusters;
+pub use font::{clusters as text_clusters, measure_text};
 pub use menu::{MenuItem, MenuTheme, WindowMenu};
 pub use output::{Output, OutputId};
+pub use render::{ColorGlyphs, Renderer};
 pub use seat::{PointerTarget, Seat, SeatId, DOUBLE_CLICK};
-pub use shadow::WindowShadow;
+pub use shadow::{draw_shadow_soft, SoftShadowRect, WindowShadow};
 pub use shield::ShieldSurface;
 pub use titlebar::Titlebar;
 pub use window::{Window, WindowEvent, WindowId};

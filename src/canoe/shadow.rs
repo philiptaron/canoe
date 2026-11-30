@@ -329,7 +329,7 @@ fn shadow_rect(scale: &Scale, origin: Origin, cast: Rect) -> SoftShadowRect {
 
 /// The rect a soft shadow is cast by, in buffer pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct SoftShadowRect {
+pub struct SoftShadowRect {
     pub x: i32,
     pub y: i32,
     pub width: i32,
@@ -350,7 +350,7 @@ pub(super) fn shadow_hole(rect: SoftShadowRect, corner_radius: i32) -> Rectangle
 /// Draw a rounded soft shadow `shadow_size` device pixels deep around `rect`,
 /// with corners of `corner_radius`. The band is clipped to the margin the
 /// buffer leaves around the rect.
-pub(super) fn draw_shadow_soft(
+pub fn draw_shadow_soft(
     renderer: &mut Renderer,
     rect: SoftShadowRect,
     shadow_size: i32,
