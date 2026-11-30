@@ -1,6 +1,7 @@
 # canoe launcher opens Start, a window Canoe decorates, in the middle of the
 # output, as it can't be resized. It closes when another window takes the
-# keyboard.
+# keyboard. Below the applications come Log Out, and Power Off and Reboot
+# if logind allows them.
 run mkdir -p "$HOME/.local/share/applications"
 run printf '[Desktop Entry]\nType=Application\nName=Firefox\nGenericName=Web Browser\nExec=true\n' >"$HOME/.local/share/applications/firefox.desktop"
 run printf '[Desktop Entry]\nType=Application\nName=Files\nExec=true\n' >"$HOME/.local/share/applications/files.desktop"
