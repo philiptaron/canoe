@@ -33,6 +33,15 @@ While pre-1.0, the minor version is bumped for breaking changes.
   in `app.slice`, instead of in `canoe.service`: stopping Canoe no longer stops
   them, and their memory no longer counts as Canoe's. Without a systemd user
   manager they run as before.
+- Canoe has an application launcher of its own, `canoe launcher`: a window,
+  Start, that finds the applications installed for the session by name,
+  generic name, keywords or program as you type, in an order that doesn't
+  change with what you ran before, and runs each in a systemd scope of its
+  own. Pick it with `launcher_cmd = ["canoe", "launcher"]`. It runs as a
+  client of its own rather than in the compositor, so the desktop entries and
+  icons it reads stay out of the compositor's process.
+- A command Canoe starts that names the program `canoe` runs the Canoe of the
+  session, whatever `PATH` finds.
 - Window rules can put a window's desktop icon or iconlet in another corner of
   the output, with `icon_anchor` (e.g. `"top-right"`), and show it above
   windows, with `icon_above_windows = true`. The arrow keys move through the
