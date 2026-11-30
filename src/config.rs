@@ -143,6 +143,14 @@ impl XCursorTheme {
     pub fn size_or_default(&self) -> u32 {
         self.size.unwrap_or(DEFAULT_XCURSOR_SIZE)
     }
+
+    /// The theme name to hand to the programs Canoe launches: none for
+    /// Canoe's built-in set, which they could not load.
+    pub fn exported_name(&self) -> Option<&str> {
+        self.name
+            .as_deref()
+            .filter(|&name| name != crate::compositor::cursor::classic::THEME)
+    }
 }
 
 /// UI theme configuration
@@ -487,7 +495,7 @@ impl Config {
     /// A theme that does load is never second-guessed.
     pub fn resolve_installed_xcursor_theme(&mut self) {
         let wanted = self.xcursor_theme_resolved().name_or_default().to_string();
-        if xcursor_theme_loads(&wanted) {
+        if wanted == crate::compositor::cursor::classic::THEME || xcursor_theme_loads(&wanted) {
             return;
         }
         let installed = installed_xcursor_themes(&xcursor_search_paths());
@@ -1463,7 +1471,10 @@ mod tests {
         assert_eq!(config.remember_outputs, defaults.remember_outputs);
         assert_eq!(
             (config.keyboard.repeat_rate, config.keyboard.repeat_delay),
-            (defaults.keyboard.repeat_rate, defaults.keyboard.repeat_delay)
+            (
+                defaults.keyboard.repeat_rate,
+                defaults.keyboard.repeat_delay
+            )
         );
         assert!(config.keyboard.layout.is_some());
 
