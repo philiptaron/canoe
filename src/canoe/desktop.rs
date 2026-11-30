@@ -831,16 +831,19 @@ fn load_png_file(path: &std::path::Path, size: u32) -> Option<tiny_skia::Pixmap>
 /// Look up an icon via XDG desktop files and the hicolor icon theme.
 fn load_xdg_icon(app_id: &str, size: u32) -> Option<tiny_skia::Pixmap> {
     let info = super::app_info::app_info(app_id)?;
-    let icon_name = info.icon.as_deref()?;
+    load_named_icon(info.icon.as_deref()?, size as i32)
+}
 
-    // If the Icon value is an absolute path, load it directly.
-    let icon_path = std::path::Path::new(icon_name);
-    if icon_path.is_absolute() {
-        return load_icon_by_path(icon_path, size);
+/// The icon a desktop entry's `Icon=` names, `size_px` across: the file,
+/// if it is an absolute path, or else the icon of that name in the hicolor
+/// icon theme.
+pub fn load_named_icon(icon: &str, size_px: i32) -> Option<tiny_skia::Pixmap> {
+    let size = size_px.max(1) as u32;
+    let path = std::path::Path::new(icon);
+    if path.is_absolute() {
+        return load_icon_by_path(path, size);
     }
-
-    // Search hicolor icon theme across XDG data directories.
-    find_hicolor_icon(icon_name, size)
+    find_hicolor_icon(icon, size)
 }
 
 /// Load an icon from an absolute file path (SVG or PNG).
