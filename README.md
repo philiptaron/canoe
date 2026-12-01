@@ -92,6 +92,12 @@ sudo ln -s ~/.cargo/bin/canoe /usr/local/bin/
 cargo build --release
 ```
 
+Canoe runs `Xwayland` from PATH. A package that brings its own Xwayland can
+name the directory holding it with `CANOE_XWAYLAND_DIR` at build time
+(`CANOE_XWAYLAND_DIR=/opt/xwayland/bin cargo build --release`): Canoe starts
+Xwayland with that directory leading its PATH, and the programs it launches
+keep the PATH Canoe was given.
+
 
 ## Keyboard Shortcuts
 

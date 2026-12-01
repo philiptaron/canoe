@@ -21,6 +21,10 @@ While pre-1.0, the minor version is bumped for breaking changes.
 - Icons for minimized windows in `/etc/xdg/canoe/icons/`, or under another
   directory of `XDG_CONFIG_DIRS`. A user's own icon in
   `$XDG_CONFIG_HOME/canoe/icons/` takes precedence over them.
+- `CANOE_XWAYLAND_DIR` at build time names the directory of the Xwayland
+  Canoe starts, for packages that bring their own; only Xwayland's PATH leads
+  with it, so the Nix package no longer adds Xwayland to the PATH of the
+  programs Canoe launches.
 - With a systemd user manager, the Canoe session runs Canoe as the user service
   `canoe.service`, which brings up `graphical-session.target`. Since 1.21,
   xdg-desktop-portal doesn't start without it, so screen sharing needs it. The
