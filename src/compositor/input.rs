@@ -653,6 +653,7 @@ impl State {
     }
 
     pub fn on_pointer_axis(&mut self, frame: AxisFrame) {
+        self.idle_notifier_state.notify_activity(&self.seat);
         if self.pointer_op.is_some() || self.canoe_grab.is_some() {
             return;
         }
