@@ -301,6 +301,11 @@ setting with its default comes with Canoe as *contrib/canoe.toml*.
 : Remember and restore output layouts and the primary output (see MULTIPLE
   OUTPUTS). With false, new outputs are lined up left to right. Default: true.
 
+**idle_after** = *SECONDS*
+: Seconds without input, and without a program holding off idling, after
+  which Canoe tells **logind**(8) the session is idle (see LOGIN SESSION).
+  0 never tells it. Default: 300.
+
 **emulate_sway** = true | false
 : Answer sway's IPC on the socket **SWAYSOCK** names (set for programs Canoe
   launches), telling where outputs and windows are and which is focused, for
@@ -504,6 +509,18 @@ After the applications come **Log Out**, which makes the Canoe the launcher
 shows on quit, and **Power Off** and **Reboot**, which ask **logind**(8) and
 are listed if it allows them.
 
+# LOGIN SESSION
+
+On a seat's monitors, Canoe takes part in its login session through
+**logind**(8), which it finds by **XDG_SESSION_ID**. **loginctl lock-session**
+runs **lock_cmd** unless the screen is locked already, and the session's
+**LockedHint** is set while it is. Canoe holds a delay inhibitor for sleep:
+before the system sleeps it runs **lock_cmd** and lets the system sleep once
+every monitor shows the lock, or after 4 seconds, so the desktop doesn't show
+on waking; on waking it starts the monitors over. After **idle_after** seconds
+without input, while no program holds off idling, it sets the session's
+**IdleHint**. A Canoe in a window or headless leaves logind alone.
+
 # SCREEN SHARING
 
 Programs share the screen through the screencast portal, which for Canoe is
@@ -554,6 +571,13 @@ arrow keys and **Return**; **Escape** or a right click cancels.
 
 **XDG_RUNTIME_DIR**
 : Where the sockets for commands and **emulate_sway** are created.
+
+**XDG_SESSION_ID**
+: The login session Canoe tells **logind**(8) about (see LOGIN SESSION).
+
+**CANOE_LOGIND**
+: With 1, a Canoe in a window or headless takes part in the login session
+  too, for tests.
 
 **XDG_STATE_HOME**
 : Where output layouts are remembered. Defaults to *~/.local/state*.
@@ -653,4 +677,4 @@ https://github.com/roblillack/canoe/issues
 
 **foot**(1), **fuzzel**(1), **swaylock**(1), **swaybg**(1), **grim**(1),
 **xdg-desktop-portal-wlr**(5), **xkeyboard-config**(7), **Xwayland**(1),
-**systemd.special**(7)
+**systemd.special**(7), **logind**(8), **loginctl**(1)

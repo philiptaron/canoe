@@ -407,6 +407,29 @@ lock_cmd = "swaylock"
 lock_cmd = ["swaylock", "-f", "-c", "000000"]
 ```
 
+### Locking, sleep and idling
+
+On a seat's monitors, Canoe takes part in its login session through
+systemd-logind, finding the session by `XDG_SESSION_ID` (which
+`canoe-session` hands to `canoe.service`):
+
+- `loginctl lock-session` runs `lock_cmd`, unless the screen is locked
+  already, and `loginctl show-session` reports `LockedHint=yes` while it is.
+- Before the system sleeps, Canoe runs `lock_cmd` and holds off sleep until
+  every monitor shows the lock, for 4 seconds at most, so waking up shows the
+  lock screen and never the desktop. On waking it starts the monitors over.
+  `systemd-inhibit --list` shows the delay lock it holds for this.
+- After `idle_after` seconds without input (5 minutes by default), and while
+  no program holds off idling as video players do, Canoe tells logind the
+  session is idle (`IdleHint=yes`), which logind's `IdleAction` acts on.
+  `idle_after = 0` never does.
+
+```toml
+idle_after = 600
+```
+
+A Canoe in a window or headless leaves logind alone.
+
 ### Startup commands
 
 `startup_cmds` lists programs Canoe launches when it starts, e.g. to set a

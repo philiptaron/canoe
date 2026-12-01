@@ -332,6 +332,13 @@ OUTPUTS).
 With false, new outputs are lined up left to right.
 Default: true.
 .TP
+\f[B]idle_after\f[R] = \f[I]SECONDS\f[R]
+Seconds without input, and without a program holding off idling, after
+which Canoe tells \f[B]logind\f[R](8) the session is idle (see LOGIN
+SESSION).
+0 never tells it.
+Default: 300.
+.TP
 \f[B]emulate_sway\f[R] = true | false
 Answer sway\(cqs IPC on the socket \f[B]SWAYSOCK\f[R] names (set for
 programs Canoe launches), telling where outputs and windows are and
@@ -550,6 +557,19 @@ followed by \f[B]\-e\f[R] and their command.
 After the applications come \f[B]Log Out\f[R], which makes the Canoe the
 launcher shows on quit, and \f[B]Power Off\f[R] and \f[B]Reboot\f[R],
 which ask \f[B]logind\f[R](8) and are listed if it allows them.
+.SH LOGIN SESSION
+On a seat\(cqs monitors, Canoe takes part in its login session through
+\f[B]logind\f[R](8), which it finds by \f[B]XDG_SESSION_ID\f[R].
+\f[B]loginctl lock\-session\f[R] runs \f[B]lock_cmd\f[R] unless the
+screen is locked already, and the session\(cqs \f[B]LockedHint\f[R] is
+set while it is.
+Canoe holds a delay inhibitor for sleep: before the system sleeps it
+runs \f[B]lock_cmd\f[R] and lets the system sleep once every monitor
+shows the lock, or after 4 seconds, so the desktop doesn\(cqt show on
+waking; on waking it starts the monitors over.
+After \f[B]idle_after\f[R] seconds without input, while no program holds
+off idling, it sets the session\(cqs \f[B]IdleHint\f[R].
+A Canoe in a window or headless leaves logind alone.
 .SH SCREEN SHARING
 Programs share the screen through the screencast portal, which for Canoe
 is \f[B]xdg\-desktop\-portal\-wlr\f[R] (0.8 or newer for single
@@ -601,6 +621,14 @@ For commands, \f[B]WAYLAND_DISPLAY\f[R] names the Canoe to ask.
 .TP
 \f[B]XDG_RUNTIME_DIR\f[R]
 Where the sockets for commands and \f[B]emulate_sway\f[R] are created.
+.TP
+\f[B]XDG_SESSION_ID\f[R]
+The login session Canoe tells \f[B]logind\f[R](8) about (see LOGIN
+SESSION).
+.TP
+\f[B]CANOE_LOGIND\f[R]
+With 1, a Canoe in a window or headless takes part in the login session
+too, for tests.
 .TP
 \f[B]XDG_STATE_HOME\f[R]
 Where output layouts are remembered.
@@ -704,6 +732,7 @@ https://github.com/roblillack/canoe/issues
 \f[B]foot\f[R](1), \f[B]fuzzel\f[R](1), \f[B]swaylock\f[R](1),
 \f[B]swaybg\f[R](1), \f[B]grim\f[R](1),
 \f[B]xdg\-desktop\-portal\-wlr\f[R](5), \f[B]xkeyboard\-config\f[R](7),
-\f[B]Xwayland\f[R](1), \f[B]systemd.special\f[R](7)
+\f[B]Xwayland\f[R](1), \f[B]systemd.special\f[R](7),
+\f[B]logind\f[R](8), \f[B]loginctl\f[R](1)
 .SH AUTHORS
 Robert Lillack.
