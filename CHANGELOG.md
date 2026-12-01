@@ -102,6 +102,10 @@ xdg-desktop-portal-wlr; see Installation in the README.
   it lists Log Out, and Power Off and Reboot through logind.
 - A command Canoe starts that names the program `canoe` runs the Canoe of the
   session, whatever `PATH` finds.
+- Canoe takes part in its login session through logind: `loginctl
+  lock-session` locks the screen, logind's `LockedHint` and `IdleHint` follow
+  the lock and `idle_after` (5 minutes by default), and the screen is locked
+  before the system sleeps, so waking shows the lock and never the desktop.
 - Window rules can put a window's desktop icon or iconlet in another corner of
   the output, with `icon_anchor` (e.g. `"top-right"`), and show it above
   windows, with `icon_above_windows = true`. The arrow keys move through the
@@ -144,6 +148,10 @@ xdg-desktop-portal-wlr; see Installation in the README.
 
 ### Fixed
 
+- Scrolling counts as activity, so reading with the wheel alone doesn't let
+  the session go idle.
+- A program holding off idling no longer lets the session go idle when
+  another one stops, and no longer keeps it from idling after it exits.
 - Canoe nested in a window no longer exports its display to the systemd and
   D-Bus activation environment. Notifications and portals started on demand
   went to the nested Canoe, and kept trying to after it closed.
