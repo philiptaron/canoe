@@ -381,6 +381,7 @@ dependencies = [
  "freedesktop-desktop-entry",
  "freetype",
  "futures-channel",
+ "futures-util",
  "memmap2 0.9.9",
  "nix",
  "regex",
