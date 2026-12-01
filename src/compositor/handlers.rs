@@ -1072,6 +1072,7 @@ impl IdleInhibitHandler for State {
     fn inhibit(&mut self, surface: WlSurface) {
         self.idle_inhibitors.push(surface);
         self.idle_notifier_state.set_is_inhibited(true);
+        self.idle_inhibitors_changed();
     }
 
     // The session may go idle once no inhibitor is left, not as soon as
@@ -1083,6 +1084,7 @@ impl IdleInhibitHandler for State {
         self.idle_inhibitors.retain(|s| s.is_alive());
         let inhibited = !self.idle_inhibitors.is_empty();
         self.idle_notifier_state.set_is_inhibited(inhibited);
+        self.idle_inhibitors_changed();
     }
 }
 

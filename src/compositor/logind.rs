@@ -14,6 +14,9 @@
 //!   flash up on waking; or after [`SLEEP_LOCK_TIMEOUT`], within logind's
 //!   `InhibitDelayMaxSec`. On waking it takes the inhibitor again and starts
 //!   the outputs over, as some drivers (NVIDIA's) leave them dark.
+//! - Canoe tells it when the session is idle (`IdleHint`): after
+//!   `idle_after` seconds without input while nothing holds off idling, and
+//!   when input comes again.
 //!
 //! The session is the one libseat took, named by `XDG_SESSION_ID`, which
 //! canoe-session hands to canoe.service; canoe as a service runs outside the
@@ -24,7 +27,7 @@
 //! event loop, and signals come back to the event loop through a channel.
 
 use std::os::fd::OwnedFd;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use smithay::reexports::calloop::channel::{self, Channel, Event, Sender};
@@ -70,6 +73,14 @@ pub struct Logind {
     locked: bool,
     /// What logind was last told.
     told_locked: Option<bool>,
+    /// Whether the session is idle, as logind should say.
+    idle: bool,
+    told_idle: Option<bool>,
+    /// When there was input last, or idling was last held off.
+    last_activity: Instant,
+    /// Makes the session idle once `idle_after` passed since
+    /// `last_activity`.
+    idle_timer: Option<RegistrationToken>,
     /// Holds off sleep until the lock shows.
     sleep_inhibitor: Option<OwnedFd>,
     /// The system is about to sleep, waiting for the lock to show.
@@ -99,6 +110,10 @@ impl Logind {
             session: None,
             locked: false,
             told_locked: None,
+            idle: false,
+            told_idle: None,
+            last_activity: Instant::now(),
+            idle_timer: None,
             sleep_inhibitor: None,
             preparing_sleep: false,
             sleep_timeout: None,
@@ -129,7 +144,11 @@ impl Logind {
         };
         if self.told_locked != Some(self.locked) {
             self.told_locked = Some(self.locked);
-            self.call(session, SESSION, "SetLockedHint", self.locked);
+            self.call(session.clone(), SESSION, "SetLockedHint", self.locked);
+        }
+        if self.told_idle != Some(self.idle) {
+            self.told_idle = Some(self.idle);
+            self.call(session, SESSION, "SetIdleHint", self.idle);
         }
     }
 
@@ -264,6 +283,98 @@ impl State {
             Ok(logind) => self.logind = Some(logind),
             Err(e) => eprintln!("canoe: logind unavailable: {e}"),
         }
+        self.arm_idle_timer();
+    }
+
+    /// There was input: the session isn't idle.
+    pub fn note_activity(&mut self) {
+        self.idle_notifier_state.notify_activity(&self.seat);
+        self.not_idle();
+    }
+
+    /// Programs holding off idling came or went: the session isn't idle,
+    /// and it goes idle `idle_after` from now at the earliest.
+    pub fn idle_inhibitors_changed(&mut self) {
+        self.not_idle();
+    }
+
+    fn not_idle(&mut self) {
+        let Some(logind) = self.logind.as_mut() else {
+            return;
+        };
+        logind.last_activity = Instant::now();
+        if logind.idle {
+            logind.idle = false;
+            logind.update();
+            self.arm_idle_timer();
+        }
+    }
+
+    /// `idle_after`, unless it is 0, which never makes the session idle.
+    fn idle_after(&self) -> Option<Duration> {
+        let seconds = self.context.borrow().config.idle_after;
+        (seconds > 0).then(|| Duration::from_secs(seconds))
+    }
+
+    /// Make the session idle once `idle_after` passed without input, if it
+    /// isn't idle or waiting for that already.
+    fn arm_idle_timer(&mut self) {
+        let Some(after) = self.idle_after() else {
+            return;
+        };
+        let Some(logind) = self.logind.as_ref() else {
+            return;
+        };
+        if logind.idle || logind.idle_timer.is_some() {
+            return;
+        }
+        let timer = Timer::from_deadline(logind.last_activity + after);
+        let token = self
+            .loop_handle
+            .insert_source(timer, |_, _, state| state.idle_timer_fired())
+            .ok();
+        if let Some(logind) = self.logind.as_mut() {
+            logind.idle_timer = token;
+        }
+    }
+
+    fn idle_timer_fired(&mut self) -> TimeoutAction {
+        let after = self.idle_after();
+        let inhibited = !self.idle_inhibitors.is_empty();
+        let Some(logind) = self.logind.as_mut() else {
+            return TimeoutAction::Drop;
+        };
+        let Some(after) = after else {
+            logind.idle_timer = None;
+            return TimeoutAction::Drop;
+        };
+        // Input since pushed the deadline back; a program holding off
+        // idling postpones it by another `idle_after`.
+        if inhibited {
+            logind.last_activity = Instant::now();
+        }
+        let deadline = logind.last_activity + after;
+        if Instant::now() < deadline {
+            return TimeoutAction::ToInstant(deadline);
+        }
+        logind.idle_timer = None;
+        logind.idle = true;
+        logind.update();
+        TimeoutAction::Drop
+    }
+
+    /// `idle_after` may have changed: count it from the last input again.
+    pub fn apply_idle_config(&mut self) {
+        let Some(logind) = self.logind.as_mut() else {
+            return;
+        };
+        if let Some(timer) = logind.idle_timer.take() {
+            self.loop_handle.remove(timer);
+        }
+        if self.idle_after().is_none() {
+            self.not_idle();
+        }
+        self.arm_idle_timer();
     }
 
     fn logind_message(&mut self, message: Message) {

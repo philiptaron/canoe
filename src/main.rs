@@ -285,6 +285,7 @@ fn handle_signals(state: &mut State, fd: &OwnedFd) {
                             state.apply_keyboard_config();
                             state.apply_sway_emulation();
                             state.apply_kwin_emulation();
+                            state.apply_idle_config();
                             state.update_x11_settings();
                             state.schedule_wm();
                         }
