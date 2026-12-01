@@ -76,6 +76,11 @@ While pre-1.0, the minor version is bumped for breaking changes.
 
 - A program drawing on the GPU no longer shows half-drawn frames.
   Canoe waits for a GPU buffer's implicit fences before showing it.
+- A monitor turned off and on with its power button comes back in the mode
+  it had, rather than its preferred one: many monitors look unplugged while
+  off, and the kernel forgets their mode. A monitor without one to go back
+  to gets its mode from the latest layout with it, at once rather than in a
+  second modeset once the layout is restored.
 - A program holding off idling no longer lets the session go idle when
   another one stops, and no longer keeps it from idling after it exits.
 - Canoe nested in a window no longer exports its display to the systemd and

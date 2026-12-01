@@ -711,8 +711,27 @@ fn connector_connected(state: &mut State, info: connector::Info, crtc: crtc::Han
             .and_then(|crtc| crtc.mode()),
         _ => None,
     };
+    let identity = match state.backend {
+        Backend::Udev(ref data) => edid::read(data.manager.device(), info.handle()),
+        _ => None,
+    };
+    let (make, model, serial) = match identity {
+        Some(id) => (id.make, id.model, id.serial),
+        None => ("Unknown".into(), name.clone(), None),
+    };
+    // Else the mode this monitor had before, e.g. before it was turned off
+    // and on again, which the kernel forgets.
+    let monitor = output_profiles::identity_of(&name, &make, &model, serial.as_deref());
+    let modes: Vec<Mode> = info.modes().iter().map(|mode| Mode::from(*mode)).collect();
+    let remembered = state.remembered_mode(&monitor, &modes).and_then(|mode| {
+        info.modes()
+            .iter()
+            .find(|m| Mode::from(**m) == mode)
+            .copied()
+    });
     let drm_mode = showing
         .filter(|showing| info.modes().iter().any(|mode| same_timings(mode, showing)))
+        .or(remembered)
         .unwrap_or_else(|| {
             let preferred = info
                 .modes()
@@ -722,14 +741,6 @@ fn connector_connected(state: &mut State, info: connector::Info, crtc: crtc::Han
             info.modes()[preferred]
         });
     let (width_mm, height_mm) = info.size().unwrap_or((0, 0));
-    let identity = match state.backend {
-        Backend::Udev(ref data) => edid::read(data.manager.device(), info.handle()),
-        _ => None,
-    };
-    let (make, model, serial) = match identity {
-        Some(id) => (id.make, id.model, id.serial),
-        None => ("Unknown".into(), name.clone(), None),
-    };
     let output = Output::new(
         name.clone(),
         PhysicalProperties {
