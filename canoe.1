@@ -294,6 +294,13 @@ SESSION).
 0 never tells it.
 Default: 300.
 .TP
+\f[B]display_off_after\f[R] = \f[I]SECONDS\f[R]
+Seconds without input, and without a program or \f[B]logind\f[R](8)
+holding off idling, after which Canoe turns the monitors off.
+Input turns them back on and goes nowhere itself.
+0 never turns them off.
+Default: 300.
+.TP
 \f[B]emulate_sway\f[R] = true | false
 Answer sway\(cqs IPC on the socket \f[B]SWAYSOCK\f[R] names (set for
 programs Canoe launches), telling where outputs and windows are and
@@ -514,6 +521,9 @@ sleep isn\(cqt held off.
 On waking Canoe starts the monitors over.
 After \f[B]idle_after\f[R] seconds without input, while no program holds
 off idling, it sets the session\(cqs \f[B]IdleHint\f[R].
+While logind has an \f[B]idle\f[R] block inhibitor
+(\f[B]systemd\-inhibit \(enwhat=idle\f[R]), the monitors stay on despite
+\f[B]display_off_after\f[R].
 A Canoe in a window or headless leaves logind alone.
 .SH SCREEN SHARING
 Programs share the screen through the screencast portal, which for Canoe

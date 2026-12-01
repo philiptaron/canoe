@@ -18,6 +18,7 @@ use smithay::utils::{Logical, Point, Rectangle, SERIAL_COUNTER};
 use smithay::wayland::selection::data_device::DnDGrab;
 use smithay::wayland::shell::wlr_layer::{KeyboardInteractivity, Layer as WlrLayer};
 
+use super::display_power::UserInput;
 use super::{KeyConsumer, LockState, State};
 use crate::canoe::{self, PointerTarget};
 use crate::config::{modifiers, KeyboardConfig, LayoutSwitch};
@@ -84,6 +85,24 @@ enum KeyAction {
 
 impl State {
     pub fn process_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
+        // What lights the monitors, and may go nowhere for it.
+        let input = match &event {
+            InputEvent::Keyboard { event } => Some(UserInput::Key(
+                event.key_code(),
+                event.state() == KeyState::Pressed,
+            )),
+            InputEvent::PointerButton { event } => Some(UserInput::Button(
+                event.button_code(),
+                event.state() == ButtonState::Pressed,
+            )),
+            InputEvent::PointerMotion { .. }
+            | InputEvent::PointerMotionAbsolute { .. }
+            | InputEvent::PointerAxis { .. } => Some(UserInput::Other),
+            _ => None,
+        };
+        if input.is_some_and(|input| !self.let_input_through(input)) {
+            return;
+        }
         match event {
             InputEvent::Keyboard { event } => {
                 let pressed = event.state() == KeyState::Pressed;
@@ -200,7 +219,6 @@ impl State {
         } else {
             KeyState::Released
         };
-        self.note_activity();
 
         let (filter, mods_changed) =
             keyboard.input_intercept(self, keycode, state_key, |state, _mods, handle| {
@@ -334,7 +352,6 @@ impl State {
     ) {
         let location = self.clamp_to_outputs(location);
         self.pointer_location = location;
-        self.note_activity();
         let pointer = self.seat.get_pointer().unwrap();
         let serial = SERIAL_COUNTER.next_serial();
 
@@ -540,7 +557,6 @@ impl State {
     pub fn on_pointer_button(&mut self, button: u32, pressed: bool, time: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let pointer = self.seat.get_pointer().unwrap();
-        self.note_activity();
         if pressed {
             if !self.pressed_buttons.contains(&button) {
                 self.pressed_buttons.push(button);
@@ -653,7 +669,6 @@ impl State {
     }
 
     pub fn on_pointer_axis(&mut self, frame: AxisFrame) {
-        self.note_activity();
         if self.pointer_op.is_some() || self.canoe_grab.is_some() {
             return;
         }

@@ -286,6 +286,7 @@ fn handle_signals(state: &mut State, fd: &OwnedFd) {
                             state.apply_sway_emulation();
                             state.apply_kwin_emulation();
                             state.apply_idle_config();
+                            state.apply_display_off_config();
                             state.apply_lock_config();
                             state.update_x11_settings();
                             state.schedule_wm();
@@ -445,6 +446,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         || std::env::var_os("CANOE_LOGIND").is_some_and(|v| v == "1")
     {
         state.start_logind();
+    }
+
+    // Turn the monitors off when idle; a canoe in a window leaves that to
+    // the desktop it runs in.
+    if args.backend != BackendKind::Winit {
+        state.start_display_power();
     }
 
     state.run_wm();

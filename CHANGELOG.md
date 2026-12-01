@@ -31,6 +31,15 @@ xdg-desktop-portal-wlr; see Installation in the README.
   once with any output tool, like `wdisplays` or `wlr-randr`; kanshi is no
   longer needed. `remember_outputs = false` turns this off. See Multiple
   Outputs in the README. (#82)
+- Canoe turns the monitors off after `display_off_after` seconds without
+  input (5 minutes by default), and back on with the next input, which goes
+  nowhere itself. Programs holding off idling, and logind's `idle`
+  inhibitors, keep them on. Outputs turned off through
+  wlr-output-power-management (e.g. `wlopm`) stay off until turned on that
+  way.
+- Only input from devices and virtual keyboards and pointers keeps the
+  session from going idle, not Canoe moving the pointer itself, e.g. to
+  refocus what is under it when a window closes.
 - A monitor turned off and on with its power button comes back in the mode
   it had, rather than its preferred one: many monitors look unplugged while
   off, and the kernel forgets their mode. A monitor without one to go back

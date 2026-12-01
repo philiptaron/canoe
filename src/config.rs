@@ -303,6 +303,9 @@ pub struct Config {
     /// Seconds without input after which logind is told the session is
     /// idle; 0 never tells it.
     pub idle_after: u64,
+    /// Seconds without input after which the monitors are turned off,
+    /// unless something holds off idling; 0 never turns them off.
+    pub display_off_after: u64,
     pub main_modifier: MainModifier,
     /// Which windows the window lists show.
     pub window_list_scope: WindowListScope,
@@ -440,6 +443,7 @@ impl Default for Config {
             emulate_kwin: false,
             remember_outputs: true,
             idle_after: 300,
+            display_off_after: 300,
             main_modifier: MainModifier::default(),
             window_list_scope: WindowListScope::default(),
 
@@ -637,6 +641,7 @@ struct FileConfig {
     emulate_kwin: Option<bool>,
     remember_outputs: Option<bool>,
     idle_after: Option<u64>,
+    display_off_after: Option<u64>,
     launcher_cmd: Option<StringOrVec>,
     terminal_cmd: Option<StringOrVec>,
     lock_cmd: Option<StringOrVec>,
@@ -1211,6 +1216,9 @@ impl Config {
         if let Some(seconds) = file.idle_after {
             self.idle_after = seconds;
         }
+        if let Some(seconds) = file.display_off_after {
+            self.display_off_after = seconds;
+        }
         if let Some(launcher_cmd) = string_or_vec(file.launcher_cmd) {
             let launcher_cmd = clean_cmd_args(launcher_cmd);
             if !launcher_cmd.is_empty() {
@@ -1517,6 +1525,16 @@ mod tests {
     }
 
     #[test]
+    fn display_off_after_is_read_in_seconds() {
+        let file_config =
+            toml::from_str::<FileConfig>("display_off_after = 0").expect("parse config");
+        let mut config = Config::default();
+        config.apply(file_config);
+        assert_eq!(config.display_off_after, 0);
+        assert_eq!(Config::default().display_off_after, 300);
+    }
+
+    #[test]
     fn test_sample_config_shows_defaults() {
         let contents = uncomment_settings(SAMPLE_CONFIG);
         let file_config: FileConfig = toml::from_str(&contents).expect("uncommented sample parses");
@@ -1537,6 +1555,7 @@ mod tests {
         assert_eq!(config.emulate_kwin, defaults.emulate_kwin);
         assert_eq!(config.remember_outputs, defaults.remember_outputs);
         assert_eq!(config.idle_after, defaults.idle_after);
+        assert_eq!(config.display_off_after, defaults.display_off_after);
         assert_eq!(
             (config.keyboard.repeat_rate, config.keyboard.repeat_delay),
             (

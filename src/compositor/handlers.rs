@@ -1025,6 +1025,7 @@ impl State {
         if let Some(managed) = self.outputs.iter_mut().find(|o| &o.output == output) {
             managed.lock_shown = managed.lock_queued;
         }
+        self.output_lit(output);
         self.lock_maybe_shown();
     }
 
@@ -1079,6 +1080,7 @@ impl IdleInhibitHandler for State {
         self.idle_inhibitors.push((surface, hook));
         self.idle_notifier_state.set_is_inhibited(true);
         self.idle_inhibitors_changed();
+        self.idle_inhibitor_added();
     }
 
     fn uninhibit(&mut self, surface: WlSurface) {
