@@ -31,6 +31,11 @@ xdg-desktop-portal-wlr; see Installation in the README.
   once with any output tool, like `wdisplays` or `wlr-randr`; kanshi is no
   longer needed. `remember_outputs = false` turns this off. See Multiple
   Outputs in the README. (#82)
+- A monitor turned off and on with its power button comes back in the mode
+  it had, rather than its preferred one: many monitors look unplugged while
+  off, and the kernel forgets their mode. A monitor without one to go back
+  to gets its mode from the latest layout with it, at once rather than in a
+  second modeset once the layout is restored.
 - Closing a laptop's lid turns its panel off, and opening it turns the panel
   back on. Lid open and lid closed can each have their own layout. (#82)
 - A primary output for each set of monitors, where new windows and launchers
