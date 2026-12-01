@@ -17,6 +17,7 @@ pub mod handlers;
 pub mod icon_tooltip;
 pub mod input;
 pub mod kwin_screenshot;
+pub mod logind;
 pub mod memory;
 pub mod output_profiles;
 pub mod protocol_handlers;
@@ -490,6 +491,8 @@ pub struct State {
     pub ipc_server: Option<crate::ipc::Server>,
     /// KWin's screenshot interface, while emulated (`emulate_kwin`).
     pub kwin_screenshot: Option<kwin_screenshot::KwinScreenshot>,
+    /// The connection to logind, for a canoe on a seat's monitors.
+    pub logind: Option<logind::Logind>,
     /// sway's IPC socket, while emulated (`emulate_sway`).
     pub sway_ipc: Option<sway_ipc::SwayIpc>,
     /// Looks after `ipc_server`'s connections while there are any.
@@ -719,6 +722,7 @@ impl State {
             session_lock: None,
             ipc_server: None,
             kwin_screenshot: None,
+            logind: None,
             sway_ipc: None,
             ipc_timer: None,
             trim_timer: None,

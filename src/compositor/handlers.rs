@@ -1010,6 +1010,7 @@ impl SessionLockHandler for State {
                     if let Some(locker) = state.locker.take() {
                         locker.lock();
                         state.lock_state = LockState::Locked;
+                        state.logind_locked(true);
                     }
                     smithay::reexports::calloop::timer::TimeoutAction::Drop
                 },
@@ -1019,6 +1020,7 @@ impl SessionLockHandler for State {
 
     fn unlock(&mut self) {
         self.lock_state = LockState::Unlocked;
+        self.logind_locked(false);
         self.locker = None;
         self.session_lock = None;
         for output in &mut self.outputs {
@@ -1065,6 +1067,7 @@ impl State {
                 locker.lock();
             }
             self.lock_state = LockState::Locked;
+            self.logind_locked(true);
         }
     }
 }
