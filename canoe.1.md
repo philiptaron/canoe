@@ -309,6 +309,11 @@ setting with its default comes with Canoe as *contrib/canoe.toml*.
   which Canoe tells **logind**(8) the session is idle (see LOGIN SESSION).
   0 never tells it. Default: 300.
 
+**display_off_after** = *SECONDS*
+: Seconds without input, and without a program or **logind**(8) holding off
+  idling, after which Canoe turns the monitors off. Input turns them back on
+  and goes nowhere itself. 0 never turns them off. Default: 300.
+
 **emulate_sway** = true | false
 : Answer sway's IPC on the socket **SWAYSOCK** names (set for programs Canoe
   launches), telling where outputs and windows are and which is focused, for
@@ -524,7 +529,9 @@ on waking. With **lock_cmd** empty there is no locker: nothing locks, and
 sleep isn't held off. On waking Canoe starts the monitors over. After
 **idle_after** seconds
 without input, while no program holds off idling, it sets the session's
-**IdleHint**. A Canoe in a window or headless leaves logind alone.
+**IdleHint**. While logind has an **idle** block inhibitor
+(**systemd-inhibit --what=idle**), the monitors stay on despite
+**display_off_after**. A Canoe in a window or headless leaves logind alone.
 
 # SCREEN SHARING
 

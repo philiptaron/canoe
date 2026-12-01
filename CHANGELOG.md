@@ -21,6 +21,12 @@ While pre-1.0, the minor version is bumped for breaking changes.
 - Icons for minimized windows in `/etc/xdg/canoe/icons/`, or under another
   directory of `XDG_CONFIG_DIRS`. A user's own icon in
   `$XDG_CONFIG_HOME/canoe/icons/` takes precedence over them.
+- Canoe turns the monitors off after `display_off_after` seconds without
+  input (5 minutes by default), and back on with the next input, which goes
+  nowhere itself. Programs holding off idling, and logind's `idle`
+  inhibitors, keep them on. Outputs turned off through
+  wlr-output-power-management (e.g. `wlopm`) stay off until turned on that
+  way.
 - `CANOE_XWAYLAND_DIR` at build time names the directory of the Xwayland
   Canoe starts, for packages that bring their own; only Xwayland's PATH leads
   with it, so the Nix package no longer adds Xwayland to the PATH of the
@@ -76,6 +82,9 @@ While pre-1.0, the minor version is bumped for breaking changes.
 
 - A program drawing on the GPU no longer shows half-drawn frames.
   Canoe waits for a GPU buffer's implicit fences before showing it.
+- Only input from devices and virtual keyboards and pointers keeps the
+  session from going idle, not Canoe moving the pointer itself, e.g. to
+  refocus what is under it when a window closes.
 - A monitor turned off and on with its power button comes back in the mode
   it had, rather than its preferred one: many monitors look unplugged while
   off, and the kernel forgets their mode. A monitor without one to go back

@@ -12,6 +12,7 @@ pub mod backend;
 pub mod capture;
 pub mod commands;
 pub mod cursor;
+pub mod display_power;
 pub mod focus;
 pub mod handlers;
 pub mod icon_tooltip;
@@ -280,9 +281,9 @@ pub struct ManagedOutput {
             smithay::reexports::wayland_server::protocol::wl_output::WlOutput,
         >,
     >,
-    /// Not turned off through output power management. Only meaningful
-    /// while enabled; a disabled output is powered on again when enabled.
-    pub powered: bool,
+    /// Whether its monitor is on (see [`display_power`]). Only meaningful
+    /// while enabled; a disabled output is on again when enabled.
+    pub power: display_power::Power,
     pub redraw_needed: bool,
     pub frame_pending: bool,
     /// The frame last queued was drawn while the session was locked.
@@ -296,7 +297,7 @@ impl ManagedOutput {
     /// Whether the output is drawn: part of the layout and powered on.
     /// Clients on an output that isn't drawn get no frame callbacks.
     pub fn displayed(&self) -> bool {
-        self.enabled && self.powered
+        self.enabled && !self.power.is_off()
     }
 }
 
@@ -502,6 +503,8 @@ pub struct State {
     pub kwin_screenshot: Option<kwin_screenshot::KwinScreenshot>,
     /// The connection to logind, for a canoe on a seat's monitors.
     pub logind: Option<logind::Logind>,
+    /// Turning the monitors off when idle.
+    pub display_power: display_power::DisplayPower,
     /// sway's IPC socket, while emulated (`emulate_sway`).
     pub sway_ipc: Option<sway_ipc::SwayIpc>,
     /// Looks after `ipc_server`'s connections while there are any.
@@ -732,6 +735,7 @@ impl State {
             ipc_server: None,
             kwin_screenshot: None,
             logind: None,
+            display_power: Default::default(),
             sway_ipc: None,
             ipc_timer: None,
             trim_timer: None,

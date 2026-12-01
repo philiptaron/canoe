@@ -443,6 +443,32 @@ systemd-logind, finding the session by `XDG_SESSION_ID` (which
 idle_after = 600
 ```
 
+### Turning the monitors off
+
+After `display_off_after` seconds without input (5 minutes by default),
+Canoe turns the monitors off, and the next key press, click or pointer
+motion turns them back on. That input goes nowhere, since it was meant to
+wake the monitors, not for a window: neither the key or button nor its
+release reaches a program or a shortcut. Input goes nowhere until every
+monitor shows a picture again, for a second at most, so a monitor that is
+slow to wake never keeps input from working.
+
+A program holding off idling (a video player, or `systemd-inhibit
+--what=idle`, which logind tracks) keeps the monitors on, and turns them back
+on if they are off already. So do plugging in a monitor, waking from sleep
+and switching back to Canoe's virtual terminal. `display_off_after = 0`
+never turns them off. Canoe in a window leaves this to the desktop it runs
+in.
+
+This is separate from locking: the monitors turn off whether or not the
+screen is locked, and locking doesn't turn them off. Outputs turned off with
+a tool like `wlopm` stay off until it turns them on again; input doesn't
+wake them.
+
+```toml
+display_off_after = 600
+```
+
 A Canoe in a window or headless leaves logind alone.
 
 ### Startup commands
