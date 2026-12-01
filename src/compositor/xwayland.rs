@@ -12,7 +12,9 @@
 //! programs to draw that much bigger. Smithay converts between X pixels and
 //! logical coordinates for everything else.
 
+use std::ffi::OsString;
 use std::os::fd::OwnedFd;
+use std::path::Path;
 use std::process::Stdio;
 use std::sync::mpsc;
 
@@ -256,15 +258,32 @@ fn write_resources(
     Ok(())
 }
 
+/// The directory holding the Xwayland to run, when the build names one with
+/// `CANOE_XWAYLAND_DIR`. smithay runs `Xwayland` from PATH; with this, the
+/// PATH Xwayland starts with leads with the directory, so a package can
+/// bring its own Xwayland without adding it to the PATH of every program
+/// canoe launches.
+const XWAYLAND_DIR: Option<&str> = option_env!("CANOE_XWAYLAND_DIR");
+
+/// The PATH to start Xwayland with: `dir` ahead of canoe's own `path`, or
+/// nothing to change when the build names no directory.
+fn xwayland_path(dir: Option<&Path>, path: Option<OsString>) -> Option<OsString> {
+    let dir = dir?;
+    let rest = path.iter().flat_map(std::env::split_paths);
+    std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(rest)).ok()
+}
+
 impl State {
     /// Start Xwayland. Programs canoe launches reach it through `DISPLAY`,
     /// which is set right away: X11 clients connecting before the server is
     /// ready wait for it.
     pub fn start_xwayland(&mut self) {
+        let dir = XWAYLAND_DIR.filter(|dir| !dir.is_empty()).map(Path::new);
+        let path = xwayland_path(dir, std::env::var_os("PATH"));
         let spawned = XWayland::spawn(
             &self.display_handle,
             None,
-            std::iter::empty::<(String, String)>(),
+            path.map(|path| ("PATH", path)),
             true,
             Stdio::null(),
             Stdio::null(),
@@ -797,6 +816,26 @@ impl XwmHandler for State {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn xwayland_path_leads_with_the_builds_directory() {
+        assert_eq!(
+            xwayland_path(
+                Some(Path::new("/nix/store/xwayland/bin")),
+                Some("/run/current-system/sw/bin:/usr/bin".into())
+            ),
+            Some("/nix/store/xwayland/bin:/run/current-system/sw/bin:/usr/bin".into())
+        );
+        assert_eq!(
+            xwayland_path(Some(Path::new("/opt/xwayland/bin")), None),
+            Some("/opt/xwayland/bin".into())
+        );
+    }
+
+    #[test]
+    fn xwayland_path_is_left_alone_without_a_directory() {
+        assert_eq!(xwayland_path(None, Some("/usr/bin".into())), None);
+    }
 
     #[test]
     fn resources_replace_ours_and_keep_the_rest() {
