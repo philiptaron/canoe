@@ -2,7 +2,6 @@
   lib,
   rustPlatform,
   pkg-config,
-  makeBinaryWrapper,
   installShellFiles,
   fontconfig,
   freetype,
@@ -46,9 +45,14 @@ rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = ./Cargo.lock;
 
+  # Canoe starts this Xwayland, with its directory leading the PATH Xwayland
+  # starts with; the programs Canoe launches keep the PATH Canoe was given.
+  env = lib.optionalAttrs withXwayland {
+    CANOE_XWAYLAND_DIR = "${lib.getBin xwayland}/bin";
+  };
+
   nativeBuildInputs = [
     pkg-config
-    makeBinaryWrapper
     installShellFiles
   ];
 
@@ -84,12 +88,8 @@ rustPlatform.buildRustPackage {
     installManPage canoe.1
   '';
 
-  # Xwayland is looked up on PATH; one installed on the system comes first.
   postFixup = ''
     patchelf --add-rpath ${lib.makeLibraryPath runtimeLibraries} $out/bin/canoe
-  ''
-  + lib.optionalString withXwayland ''
-    wrapProgram $out/bin/canoe --suffix PATH : ${lib.makeBinPath [ xwayland ]}
   '';
 
   passthru = {

@@ -43,6 +43,10 @@ While pre-1.0, the minor version is bumped for breaking changes.
   wait for them to come back. Outputs turned off through
   wlr-output-power-management (e.g. `wlopm`) stay off until turned on that
   way. (#45, #132)
+- `CANOE_XWAYLAND_DIR` at build time names the directory of the Xwayland
+  Canoe starts, for packages that bring their own; only Xwayland's PATH leads
+  with it, so the Nix package no longer adds Xwayland to the PATH of the
+  programs Canoe launches.
 - With a systemd user manager, the Canoe session runs Canoe as the user service
   `canoe.service`, which brings up `graphical-session.target`. Since 1.21,
   xdg-desktop-portal doesn't start without it, so screen sharing needs it. The
