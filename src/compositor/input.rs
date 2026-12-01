@@ -159,7 +159,7 @@ impl State {
             | InputEvent::TabletToolProximity { .. }
             | InputEvent::TabletToolTip { .. }
             | InputEvent::TabletToolButton { .. } => {
-                self.idle_notifier_state.notify_activity(&self.seat);
+                self.note_activity();
             }
             _ => {}
         }
@@ -232,7 +232,7 @@ impl State {
         } else {
             KeyState::Released
         };
-        self.idle_notifier_state.notify_activity(&self.seat);
+        self.note_activity();
 
         let (filter, mods_changed) =
             keyboard.input_intercept(self, keycode, state_key, |state, _mods, handle| {
@@ -366,7 +366,7 @@ impl State {
     ) {
         let location = self.clamp_to_outputs(location);
         self.pointer_location = location;
-        self.idle_notifier_state.notify_activity(&self.seat);
+        self.note_activity();
         let pointer = self.seat.get_pointer().unwrap();
         let serial = SERIAL_COUNTER.next_serial();
 
@@ -572,7 +572,7 @@ impl State {
     pub fn on_pointer_button(&mut self, button: u32, pressed: bool, time: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let pointer = self.seat.get_pointer().unwrap();
-        self.idle_notifier_state.notify_activity(&self.seat);
+        self.note_activity();
         if pressed {
             if !self.pressed_buttons.contains(&button) {
                 self.pressed_buttons.push(button);
@@ -685,7 +685,7 @@ impl State {
     }
 
     pub fn on_pointer_axis(&mut self, frame: AxisFrame) {
-        self.idle_notifier_state.notify_activity(&self.seat);
+        self.note_activity();
         if self.pointer_op.is_some() || self.canoe_grab.is_some() {
             return;
         }
