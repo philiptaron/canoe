@@ -6,7 +6,7 @@ use crate::wm::OutputHandle;
 use std::cell::RefCell;
 use std::rc::Weak;
 
-use super::DesktopSurface;
+use super::{DesktopSurface, Rect};
 
 /// Output identifier
 pub type OutputId = usize;
@@ -127,10 +127,10 @@ impl Output {
 
     /// The rectangles whose edges resist a dragged window: the whole output,
     /// and the area left free by bars.
-    pub fn edge_areas(&self) -> [(i32, i32, i32, i32); 2] {
+    pub fn edge_areas(&self) -> [Rect; 2] {
         [
-            (self.x, self.y, self.width, self.height),
-            self.usable_area(),
+            Rect::from((self.x, self.y, self.width, self.height)),
+            Rect::from(self.usable_area()),
         ]
     }
 
@@ -191,7 +191,7 @@ mod tests {
         out.update_non_exclusive_area(1920, 30, 1920, 1050);
         assert_eq!(
             out.edge_areas(),
-            [(1920, 0, 1920, 1080), (1920, 30, 1920, 1050)]
+            [(1920, 0, 1920, 1080), (1920, 30, 1920, 1050)].map(Rect::from)
         );
     }
 

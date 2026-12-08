@@ -17,13 +17,14 @@
 //! - A window that is partly off-screen stops at the screen edge on its way
 //!   back.
 
+use super::Rect;
 use crate::wm::Edges;
 use std::num::NonZero;
 
 /// Applies edge resistance to a move or resize.
 ///
-/// `frame` is the window's frame `(x, y, width, height)` when the operation
-/// began, and `(dx, dy)` is how far the pointer has moved since then.
+/// `frame` is the window's frame when the operation began, and `(dx, dy)`
+/// is how far the pointer has moved since then.
 /// `edges` says which edges of the frame move with the pointer. `areas` are
 /// the rectangles whose edges resist.
 ///
@@ -31,10 +32,10 @@ use std::num::NonZero;
 /// edge and ends up at most `distance` past it stays on it instead.
 /// With no `distance`, edge resistance is off and `(dx, dy)` comes back.
 pub fn resist(
-    frame: (i32, i32, i32, i32),
+    frame: Rect,
     edges: Edges,
     (dx, dy): (i32, i32),
-    areas: impl IntoIterator<Item = (i32, i32, i32, i32)>,
+    areas: impl IntoIterator<Item = Rect>,
     distance: Option<NonZero<u32>>,
 ) -> (i32, i32) {
     let Some(distance) = distance else {
@@ -57,29 +58,24 @@ struct Frame {
 }
 
 impl Frame {
-    /// The frame `(x, y, width, height)`, with the dragged `edges` moved by
-    /// `(dx, dy)`.
-    fn new(
-        (x, y, width, height): (i32, i32, i32, i32),
-        edges: Edges,
-        (dx, dy): (i32, i32),
-    ) -> Self {
+    /// `frame`, with the dragged `edges` moved by `(dx, dy)`.
+    fn new(frame: Rect, edges: Edges, (dx, dy): (i32, i32)) -> Self {
         let dragged = |edge| edges.contains(edge);
         Frame {
             x: Axis {
-                low: Edge::new(x, dx, dragged(Edges::Left)),
-                high: Edge::new(x + width, dx, dragged(Edges::Right)),
+                low: Edge::new(frame.x, dx, dragged(Edges::Left)),
+                high: Edge::new(frame.right(), dx, dragged(Edges::Right)),
             },
             y: Axis {
-                low: Edge::new(y, dy, dragged(Edges::Top)),
-                high: Edge::new(y + height, dy, dragged(Edges::Bottom)),
+                low: Edge::new(frame.y, dy, dragged(Edges::Top)),
+                high: Edge::new(frame.bottom(), dy, dragged(Edges::Bottom)),
             },
         }
     }
 
     /// How far `area` holds the frame back on each axis.
-    fn hold(&self, area: (i32, i32, i32, i32), distance: i32) -> Hold {
-        let (columns, rows) = (x_span(area), y_span(area));
+    fn hold(&self, area: Rect, distance: i32) -> Hold {
+        let (columns, rows) = ((area.x, area.right()), (area.y, area.bottom()));
         // An area only holds the left and right edges if it shares some of
         // the frame's height, and the top and bottom edges if it shares some
         // of its width.
@@ -180,16 +176,6 @@ impl Edge {
     }
 }
 
-/// The horizontal span `(start, end)` of a rectangle `(x, y, width, height)`.
-fn x_span((x, _, width, _): (i32, i32, i32, i32)) -> (i32, i32) {
-    (x, x + width)
-}
-
-/// The vertical span `(start, end)` of a rectangle `(x, y, width, height)`.
-fn y_span((_, y, _, height): (i32, i32, i32, i32)) -> (i32, i32) {
-    (y, y + height)
-}
-
 /// Whether two spans `(start, end)` overlap. Only touching doesn't count.
 fn overlaps(a: (i32, i32), b: (i32, i32)) -> bool {
     a.0 < b.1 && b.0 < a.1
@@ -208,11 +194,12 @@ mod tests {
         d: (i32, i32),
         areas: &[(i32, i32, i32, i32)],
     ) -> (i32, i32) {
-        resist(frame, Edges::all(), d, areas.iter().copied(), D20)
+        let areas = areas.iter().copied().map(Rect::from);
+        resist(Rect::from(frame), Edges::all(), d, areas, D20)
     }
 
     fn resized(edges: Edges, d: (i32, i32)) -> (i32, i32) {
-        resist(FRAME, edges, d, [OUTPUT], D20)
+        resist(Rect::from(FRAME), edges, d, [Rect::from(OUTPUT)], D20)
     }
 
     #[test]
@@ -315,7 +302,13 @@ mod tests {
     #[test]
     fn no_distance_lets_edges_pass() {
         assert_eq!(
-            resist(FRAME, Edges::all(), (-110, 0), [OUTPUT], None),
+            resist(
+                Rect::from(FRAME),
+                Edges::all(),
+                (-110, 0),
+                [Rect::from(OUTPUT)],
+                None
+            ),
             (-110, 0)
         );
     }
