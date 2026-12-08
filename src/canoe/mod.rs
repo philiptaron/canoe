@@ -4,6 +4,7 @@ mod app_info;
 mod context;
 mod desktop;
 mod font;
+mod geometry;
 mod menu;
 mod output;
 mod render;
@@ -24,6 +25,7 @@ pub use desktop::{
     IconTheme, CLIENT_ICON_MAX_EDGE, ICON_SIZE,
 };
 pub use font::{clusters as text_clusters, measure_text};
+pub use geometry::Rect;
 pub use menu::{IconMenuEntry, MenuItem, MenuMark, MenuTheme, WindowMenu};
 pub use output::{Output, OutputId};
 pub use render::{ColorGlyphs, Renderer};
