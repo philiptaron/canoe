@@ -123,7 +123,8 @@ CONFIGURATION) overrides a shortcut.
 : Open the application launcher (**launcher_cmd**, default **fuzzel**).
 
 **Super+L**
-: Lock the screen (**lock_cmd**, default **swaylock**).
+: Lock the screen (**lock_cmd**, default **swaylock**; empty for no
+  locker).
 
 **Alt+F4**
 : Close the focused window. This is *Alt* whatever the main modifier.
@@ -268,8 +269,8 @@ setting with its default comes with Canoe as *contrib/canoe.toml*.
 : Programs for the launcher, terminal and screen locker shortcuts. Each is a
   program name or an argv array, e.g. `["swaylock", "-f", "-c", "000000"]`.
   A plain string is not run through a shell. Defaults: "fuzzel", "foot",
-  "swaylock". A command naming the program **canoe** runs the Canoe of the
-  session, whatever **PATH** finds.
+  "swaylock". An empty **lock_cmd** means no locker. A command naming the
+  program **canoe** runs the Canoe of the session, whatever **PATH** finds.
 
 **startup_cmds**
 : Programs launched once when Canoe has set up the desktop, in order, without
@@ -517,7 +518,9 @@ runs **lock_cmd** unless the screen is locked already, and the session's
 **LockedHint** is set while it is. Canoe holds a delay inhibitor for sleep:
 before the system sleeps it runs **lock_cmd** and lets the system sleep once
 every monitor shows the lock, or after 4 seconds, so the desktop doesn't show
-on waking; on waking it starts the monitors over. After **idle_after** seconds
+on waking. With **lock_cmd** empty there is no locker: nothing locks, and
+sleep isn't held off. On waking Canoe starts the monitors over. After
+**idle_after** seconds
 without input, while no program holds off idling, it sets the session's
 **IdleHint**. A Canoe in a window or headless leaves logind alone.
 

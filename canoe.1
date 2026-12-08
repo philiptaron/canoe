@@ -130,7 +130,8 @@ Open the application launcher (\f[B]launcher_cmd\f[R], default
 \f[B]fuzzel\f[R]).
 .TP
 \f[B]Super+L\f[R]
-Lock the screen (\f[B]lock_cmd\f[R], default \f[B]swaylock\f[R]).
+Lock the screen (\f[B]lock_cmd\f[R], default \f[B]swaylock\f[R]; empty
+for no locker).
 .TP
 \f[B]Alt+F4\f[R]
 Close the focused window.
@@ -291,6 +292,7 @@ Each is a program name or an argv array,
 e.g.\ \f[CR][\(dqswaylock\(dq, \(dq\-f\(dq, \(dq\-c\(dq, \(dq000000\(dq]\f[R].
 A plain string is not run through a shell.
 Defaults: \(lqfuzzel\(rq, \(lqfoot\(rq, \(lqswaylock\(rq.
+An empty \f[B]lock_cmd\f[R] means no locker.
 A command naming the program \f[B]canoe\f[R] runs the Canoe of the
 session, whatever \f[B]PATH\f[R] finds.
 .TP
@@ -566,7 +568,10 @@ set while it is.
 Canoe holds a delay inhibitor for sleep: before the system sleeps it
 runs \f[B]lock_cmd\f[R] and lets the system sleep once every monitor
 shows the lock, or after 4 seconds, so the desktop doesn\(cqt show on
-waking; on waking it starts the monitors over.
+waking.
+With \f[B]lock_cmd\f[R] empty there is no locker: nothing locks, and
+sleep isn\(cqt held off.
+On waking Canoe starts the monitors over.
 After \f[B]idle_after\f[R] seconds without input, while no program holds
 off idling, it sets the session\(cqs \f[B]IdleHint\f[R].
 A Canoe in a window or headless leaves logind alone.

@@ -47,6 +47,7 @@ While pre-1.0, the minor version is bumped for breaking changes.
   lock-session` locks the screen, logind's `LockedHint` and `IdleHint` follow
   the lock and `idle_after` (5 minutes by default), and the screen is locked
   before the system sleeps, so waking shows the lock and never the desktop.
+  `lock_cmd = []` means no locker: nothing locks, and sleep isn't held off.
 - Window rules can put a window's desktop icon or iconlet in another corner of
   the output, with `icon_anchor` (e.g. `"top-right"`), and show it above
   windows, with `icon_above_windows = true`. The arrow keys move through the

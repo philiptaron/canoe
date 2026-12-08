@@ -399,12 +399,15 @@ terminal_cmd = "alacritty"
 terminal_cmd = ["wezterm", "start"]
 ```
 
-The screen locker defaults to `swaylock`. Override it the same way:
+The screen locker defaults to `swaylock`. Override it the same way, or set it
+empty for no locker at all, so nothing locks the screen:
 
 ```toml
 lock_cmd = "swaylock"
 # Or with arguments:
 lock_cmd = ["swaylock", "-f", "-c", "000000"]
+# Or never lock:
+lock_cmd = []
 ```
 
 ### Locking, sleep and idling
@@ -417,8 +420,9 @@ systemd-logind, finding the session by `XDG_SESSION_ID` (which
   already, and `loginctl show-session` reports `LockedHint=yes` while it is.
 - Before the system sleeps, Canoe runs `lock_cmd` and holds off sleep until
   every monitor shows the lock, for 4 seconds at most, so waking up shows the
-  lock screen and never the desktop. On waking it starts the monitors over.
-  `systemd-inhibit --list` shows the delay lock it holds for this.
+  lock screen and never the desktop. `systemd-inhibit --list` shows the delay
+  lock it holds for this. With `lock_cmd = []`, nothing locks and sleep isn't
+  held off. On waking Canoe starts the monitors over.
 - After `idle_after` seconds without input (5 minutes by default), and while
   no program holds off idling as video players do, Canoe tells logind the
   session is idle (`IdleHint=yes`), which logind's `IdleAction` acts on.
