@@ -68,6 +68,8 @@ While pre-1.0, the minor version is bumped for breaking changes.
   The same effect occurs on the boundaries of one monitor to the next.
   The `edge_resistance` setting controls the resistance distance in pixels.
   Setting it to `false` turns edge resistance off entirely.
+- Double-clicking a window edge grows the window to that edge of its output.
+  Double-clicking a corner grows both of its edges. Bars keep their space.
 
 ### Changed
 
