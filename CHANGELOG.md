@@ -42,6 +42,8 @@ While pre-1.0, the minor version is bumped for breaking changes.
 
 - Canoe reads its configuration from `$XDG_CONFIG_HOME/canoe/canoe.toml`.
   Without `XDG_CONFIG_HOME` that is still `~/.config/canoe/canoe.toml`.
+- Windows that can't be resized open in the middle of their output, like
+  dialog boxes, instead of cascading from its top-left corner.
 - Alt+F4 closes the focused window, as in Windows, instead of Super+W, which
   now reaches programs, e.g. Ghostty, which closes a tab with it.
 - Canoe draws its own cursors in the style of Windows 3.x — arrow, pointing

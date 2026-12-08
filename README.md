@@ -16,7 +16,8 @@ A stacking Wayland compositor and window manager, written in Rust on top of
 - Multihead support (focus/send windows across outputs, windows follow
   output layout and resolution changes, and move off unplugged outputs)
 - New windows open fully on screen; apps that ask for more room than the
-  screen has are shrunk to fit, as far as their minimum size allows
+  screen has are shrunk to fit, as far as their minimum size allows. Windows
+  that can't be resized open in the middle of the screen, like dialog boxes
 - Window switcher (keyboard cycle + desktop right-click menu)
 - Window focus follows click
 - Minimized windows shown as icons on the desktop (can be disabled)

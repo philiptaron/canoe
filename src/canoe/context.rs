@@ -3122,6 +3122,9 @@ impl Context {
         }
 
         let mut output_windows: HashMap<OutputId, Vec<WindowId>> = HashMap::new();
+        // Windows that can't be resized are like dialog boxes: they open in
+        // the middle of their output rather than cascading.
+        let mut centered: Vec<(WindowId, OutputId)> = Vec::new();
 
         for (&window_id, window) in &self.windows {
             let w = window.borrow();
@@ -3153,7 +3156,28 @@ impl Context {
                 continue;
             }
 
-            output_windows.entry(output_id).or_default().push(window_id);
+            if w.is_fixed_size() {
+                centered.push((window_id, output_id));
+            } else {
+                output_windows.entry(output_id).or_default().push(window_id);
+            }
+        }
+
+        for (window_id, output_id) in centered {
+            let (Some(window), Some(output)) =
+                (self.windows.get(&window_id), self.outputs.get(&output_id))
+            else {
+                continue;
+            };
+            let (x, y) = {
+                let w = window.borrow();
+                center_new_window(
+                    (w.width, w.height),
+                    self.frame_insets(&w),
+                    output.borrow().usable_area(),
+                )
+            };
+            self.place_new_window(window_id, x, y);
         }
 
         for (output_id, mut window_ids) in output_windows {
@@ -4724,6 +4748,25 @@ fn intersect_rects(
 /// left, top, right, bottom) lies within `area`, by as little as possible.
 /// Returns the new position and whether the frame is too large to fit, in
 /// which case it's pinned to the area's top-left.
+/// Where a new window of content `size` goes to have its frame (content
+/// plus `insets`: left, top, right, bottom) in the middle of `area`: its
+/// content's top-left corner.
+fn center_new_window(
+    size: (i32, i32),
+    insets: (i32, i32, i32, i32),
+    area: (i32, i32, i32, i32),
+) -> (i32, i32) {
+    let (width, height) = size;
+    let (left, top, right, bottom) = insets;
+    let (ax, ay, aw, ah) = area;
+    let frame_w = width + left + right;
+    let frame_h = height + top + bottom;
+    (
+        ax + (aw - frame_w) / 2 + left,
+        ay + (ah - frame_h) / 2 + top,
+    )
+}
+
 fn fit_new_window(
     rect: (i32, i32, i32, i32),
     insets: (i32, i32, i32, i32),
@@ -5881,6 +5924,23 @@ mod tests {
         drop(w);
         let w = ctx.windows[&12].borrow();
         assert_eq!((w.x, w.y), (100, 10));
+    }
+
+    #[test]
+    fn new_windows_center_their_frame() {
+        let insets = (2, 30, 2, 2);
+        // A 400x300 window in a 1366x768 area below a 24 pixel panel: its
+        // 404x332 frame starts at (481, 230), its content within that.
+        assert_eq!(
+            center_new_window((400, 300), insets, (0, 24, 1366, 744)),
+            (483, 260)
+        );
+        // A frame larger than the area starts before it; placing it fits
+        // it after.
+        assert_eq!(
+            center_new_window((1400, 300), (0, 0, 0, 0), (0, 0, 1366, 768)),
+            (-17, 234)
+        );
     }
 
     #[test]
