@@ -62,6 +62,12 @@ While pre-1.0, the minor version is bumped for breaking changes.
   the output, with `icon_anchor` (e.g. `"top-right"`), and show it above
   windows, with `icon_above_windows = true`. The arrow keys move through the
   icons as they're laid out in each corner.
+- Canoe window movement now has edge resistance by default. While you move or
+  resize a window, the edge of the window stops at the edge of the screen.
+  There is 20px of "resistance", then the window is able to move further.
+  The same effect occurs on the boundaries of one monitor to the next.
+  The `edge_resistance` setting controls the resistance distance in pixels.
+  Setting it to `false` turns edge resistance off entirely.
 
 ### Changed
 
