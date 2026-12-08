@@ -73,6 +73,15 @@ impl Rect {
         )
     }
 
+    /// This rect, moved to the middle of `outer`.
+    pub fn centered_in(&self, outer: &Rect) -> Rect {
+        Rect {
+            x: outer.x + (outer.width - self.width) / 2,
+            y: outer.y + (outer.height - self.height) / 2,
+            ..*self
+        }
+    }
+
     /// Shrunk by `n` on every side; grown for a negative `n`.
     pub fn inset(&self, n: i32) -> Rect {
         Rect {
@@ -134,6 +143,14 @@ mod tests {
             rect.grow_to(&AREA, Edges::Left),
             Rect::from((0, 100, 200, 300))
         );
+    }
+
+    #[test]
+    fn centered_in_moves_a_rect_to_the_middle() {
+        assert_eq!(RECT.centered_in(&AREA), Rect::from((760, 405, 400, 300)));
+        // A rect larger than the outer one starts before it.
+        let wide = Rect::from((0, 0, 2000, 300));
+        assert_eq!(wide.centered_in(&AREA), Rect::from((-40, 405, 2000, 300)));
     }
 
     #[test]

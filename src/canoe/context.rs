@@ -3227,7 +3227,7 @@ impl Context {
                 center_new_window(
                     (w.width, w.height),
                     self.frame_insets(&w),
-                    output.borrow().usable_area(),
+                    Rect::from(output.borrow().usable_area()),
                 )
             };
             self.place_new_window(window_id, x, y);
@@ -4785,29 +4785,23 @@ fn intersect_rects(
     (x2 > x1 && y2 > y1).then_some((x1, y1, x2 - x1, y2 - y1))
 }
 
-/// Move a new window's content `rect` so its frame (content plus `insets`:
-/// left, top, right, bottom) lies within `area`, by as little as possible.
-/// Returns the new position and whether the frame is too large to fit, in
-/// which case it's pinned to the area's top-left.
 /// Where a new window of content `size` goes to have its frame (content
 /// plus `insets`: left, top, right, bottom) in the middle of `area`: its
 /// content's top-left corner.
 fn center_new_window(
-    size: (i32, i32),
+    (width, height): (i32, i32),
     insets: (i32, i32, i32, i32),
-    area: (i32, i32, i32, i32),
+    area: Rect,
 ) -> (i32, i32) {
-    let (width, height) = size;
-    let (left, top, right, bottom) = insets;
-    let (ax, ay, aw, ah) = area;
-    let frame_w = width + left + right;
-    let frame_h = height + top + bottom;
-    (
-        ax + (aw - frame_w) / 2 + left,
-        ay + (ah - frame_h) / 2 + top,
-    )
+    let content = Rect::from((0, 0, width, height));
+    let centered = content.grow_by(insets).centered_in(&area).shrink_by(insets);
+    (centered.x, centered.y)
 }
 
+/// Move a new window's content `rect` so its frame (content plus `insets`:
+/// left, top, right, bottom) lies within `area`, by as little as possible.
+/// Returns the new position and whether the frame is too large to fit, in
+/// which case it's pinned to the area's top-left.
 fn fit_new_window(
     rect: (i32, i32, i32, i32),
     insets: (i32, i32, i32, i32),
@@ -5973,13 +5967,13 @@ mod tests {
         // A 400x300 window in a 1366x768 area below a 24 pixel panel: its
         // 404x332 frame starts at (481, 230), its content within that.
         assert_eq!(
-            center_new_window((400, 300), insets, (0, 24, 1366, 744)),
+            center_new_window((400, 300), insets, Rect::from((0, 24, 1366, 744))),
             (483, 260)
         );
         // A frame larger than the area starts before it; placing it fits
         // it after.
         assert_eq!(
-            center_new_window((1400, 300), (0, 0, 0, 0), (0, 0, 1366, 768)),
+            center_new_window((1400, 300), (0, 0, 0, 0), Rect::from((0, 0, 1366, 768))),
             (-17, 234)
         );
     }
