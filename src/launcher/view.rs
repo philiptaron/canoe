@@ -9,7 +9,7 @@ use resvg::tiny_skia;
 
 use super::model::Model;
 use crate::canoe::scale::Scale;
-use crate::canoe::{ColorGlyphs, Renderer};
+use crate::canoe::{ColorGlyphs, Rect, Renderer};
 use crate::config::UiConfig;
 
 /// How many rows of applications show at once.
@@ -70,24 +70,6 @@ impl Theme {
     }
 }
 
-/// A rectangle in logical pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Rect {
-    pub x: i32,
-    pub y: i32,
-    pub width: i32,
-    pub height: i32,
-}
-
-impl Rect {
-    fn contains(&self, x: f64, y: f64) -> bool {
-        x >= self.x as f64
-            && y >= self.y as f64
-            && x < (self.x + self.width) as f64
-            && y < (self.y + self.height) as f64
-    }
-}
-
 /// Where the launcher's parts are in its window, in logical pixels.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
@@ -130,6 +112,8 @@ impl Layout {
     /// The row at the window position `(x, y)`, counting from the top, with
     /// the line before the session actions above row `separator`.
     pub fn row_at(&self, x: f64, y: f64, separator: Option<usize>) -> Option<usize> {
+        // The rows start and end on whole pixels.
+        let (x, y) = (x.floor() as i32, y.floor() as i32);
         (0..ROWS).find(|&index| self.row(index, separator).contains(x, y))
     }
 
@@ -315,26 +299,30 @@ struct Painter<'a> {
 }
 
 impl Painter<'_> {
-    /// `rect` in device pixels: `(x, y, width, height)`.
-    fn device(&self, rect: Rect) -> (i32, i32, i32, i32) {
-        let x = self.scale.px(rect.x);
-        let y = self.scale.px(rect.y);
-        (
-            x,
-            y,
-            self.scale.px(rect.x + rect.width) - x,
-            self.scale.px(rect.y + rect.height) - y,
-        )
+    /// `rect` in device pixels.
+    fn device(&self, rect: Rect) -> Rect {
+        let px = |v| self.scale.px(v);
+        Rect::from_edges(px(rect.x), px(rect.y), px(rect.right()), px(rect.bottom()))
     }
 
     fn fill(&self, renderer: &mut Renderer, rect: Rect, rgba: u32) {
-        let (x, y, width, height) = self.device(rect);
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = self.device(rect);
         renderer.fill_rect(x, y, width, height, argb(rgba));
     }
 
     /// A line around the inside of `rect`.
     fn outline(&self, renderer: &mut Renderer, rect: Rect, rgba: u32) {
-        let (x, y, width, height) = self.device(rect);
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = self.device(rect);
         let (line, color) = (self.line, argb(rgba));
         renderer.fill_rect(x, y, width, line, color);
         renderer.fill_rect(x, y + height - line, width, line, color);
@@ -352,7 +340,12 @@ impl Painter<'_> {
         rgba: u32,
         glyphs: ColorGlyphs,
     ) {
-        let (x, y, width, height) = self.device(rect);
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = self.device(rect);
         let indent = self.scale.px(indent);
         renderer.render_text(
             text,
@@ -371,7 +364,12 @@ impl Painter<'_> {
 
     /// The text cursor in the field `rect`, after `before`.
     fn cursor(&self, renderer: &mut Renderer, rect: Rect, before: &str) {
-        let (x, y, width, height) = self.device(rect);
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = self.device(rect);
         let font_px = self.scale.px_f(self.theme.font_size);
         let advance = if before.is_empty() {
             0
