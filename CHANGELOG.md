@@ -15,6 +15,9 @@ While pre-1.0, the minor version is bumped for breaking changes.
 - Explicit sync (`linux-drm-syncobj-v1`) on GPUs that can wait on syncobj
   timeline points. Chromium no longer flickers on NVIDIA when it draws on
   the GPU.
+- A system-wide configuration in `/etc/xdg/canoe/canoe.toml`, or under
+  another directory of `XDG_CONFIG_DIRS`. Canoe reads it for users without a
+  configuration of their own.
 
 ### Changed
 
