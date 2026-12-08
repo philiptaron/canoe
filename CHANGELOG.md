@@ -16,6 +16,11 @@ While pre-1.0, the minor version is bumped for breaking changes.
   timeline points. Chromium no longer flickers on NVIDIA when it draws on
   the GPU.
 
+### Changed
+
+- Canoe reads its configuration from `$XDG_CONFIG_HOME/canoe/canoe.toml`.
+  Without `XDG_CONFIG_HOME` that is still `~/.config/canoe/canoe.toml`.
+
 ### Fixed
 
 - A program drawing on the GPU no longer shows half-drawn frames.
