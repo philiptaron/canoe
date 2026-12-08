@@ -8,7 +8,7 @@ use super::app_info::xdg_data_dirs;
 use super::render::{ColorGlyphs, Renderer};
 use super::scale::{FractionalSurface, Origin, Scale};
 use super::surface::{Buffer, LayerSurface, Region, Surface};
-use super::{OutputId, WindowId};
+use super::{OutputId, Rect, WindowId};
 use crate::rule::IconAnchor;
 
 // Icon layout constants (logical pixels)
@@ -45,11 +45,11 @@ struct DesktopIconLayout {
     above: bool,
 }
 
-/// Desktop surface with minimized window icons.
-/// An icon's window, the (x, y, width, height) of its image in buffer pixels,
-/// and whether it is drawn above windows.
-pub type IconRect = (WindowId, (i32, i32, i32, i32), bool);
+/// An icon's window, the rectangle of its image in buffer pixels, and
+/// whether it is drawn above windows.
+pub type IconRect = (WindowId, Rect, bool);
 
+/// Desktop surface with minimized window icons.
 pub struct DesktopSurface {
     pub surface: Surface,
     pub layer_surface: LayerSurface,
@@ -465,7 +465,7 @@ impl DesktopSurface {
                 let x = layout.x + (layout.width - icon_px) / 2;
                 (
                     layout.window_id,
-                    (x, layout.y, icon_px, icon_px),
+                    Rect::from((x, layout.y, icon_px, icon_px)),
                     layout.above,
                 )
             })

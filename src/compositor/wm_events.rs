@@ -502,11 +502,11 @@ impl State {
             // The desktop covers its output, so its pixels count from the
             // output's corner.
             let device = desktop.scale.device();
-            for (window_id, (x, y, w, h), above) in desktop.icon_rects() {
+            for (window_id, icon, above) in desktop.icon_rects() {
                 let logical = |v: i32| (v as f64 / device).round() as i32;
                 let rect = Rectangle::new(
-                    (logical(x), logical(y)).into(),
-                    (logical(w), logical(h)).into(),
+                    (logical(icon.x), logical(icon.y)).into(),
+                    (logical(icon.width), logical(icon.height)).into(),
                 );
                 rects.push((window_id, managed.output.clone(), rect, above));
             }
