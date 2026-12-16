@@ -3,6 +3,7 @@
 mod app_info;
 mod context;
 mod desktop;
+mod edge_resistance;
 mod font;
 mod geometry;
 mod menu;
@@ -25,7 +26,7 @@ pub use desktop::{
     IconTheme, CLIENT_ICON_MAX_EDGE, ICON_SIZE,
 };
 pub use font::{clusters as text_clusters, measure_text};
-pub use geometry::Rect;
+pub use geometry::{Rect, Span};
 pub use menu::{IconMenuEntry, MenuItem, MenuMark, MenuTheme, WindowMenu};
 pub use output::{Output, OutputId};
 pub use render::{ColorGlyphs, Renderer};
