@@ -705,54 +705,6 @@ impl Context {
             }
         }
 
-        // Unfullscreen the fullscreen windows that would cover the window
-        // being focused: those fullscreen on its output. A fullscreen window on
-        // another output stays, so a program can fill every output at once (as
-        // Spectacle does to select a region). We cannot rely on
-        // self.focused_window here because focus_preview (used during alt-tab)
-        // may have already changed it.
-        let focus_output = self
-            .windows
-            .get(&window_id)
-            .and_then(|w| match &w.borrow().fullscreen {
-                super::window::FullscreenState::Output(output) => {
-                    output.upgrade().map(|output| output.borrow().id)
-                }
-                _ => None,
-            })
-            .or_else(|| self.output_for_window_id(window_id));
-        let fullscreen_ids: Vec<WindowId> = self
-            .windows
-            .iter()
-            .filter_map(|(&id, w)| {
-                let covers = match &w.borrow().fullscreen {
-                    super::window::FullscreenState::None => false,
-                    super::window::FullscreenState::Window => true,
-                    super::window::FullscreenState::Output(output) => {
-                        match (output.upgrade(), focus_output) {
-                            (Some(output), Some(focus_output)) => {
-                                output.borrow().id == focus_output
-                            }
-                            _ => true,
-                        }
-                    }
-                };
-                (id != window_id && covers).then_some(id)
-            })
-            .collect();
-        if !fullscreen_ids.is_empty() {
-            for fs_id in &fullscreen_ids {
-                if let Some(window) = self.windows.get(fs_id) {
-                    let mut w = window.borrow_mut();
-                    w.exit_fullscreen();
-                    w.pending_unfullscreen_restore = true;
-                }
-            }
-            if let Some(ref rwm) = self.rwm {
-                rwm.manage_dirty();
-            }
-        }
-
         // Move to front of focus stack
         self.focus_stack.retain(|&id| id != window_id);
         self.focus_stack.insert(0, window_id);
@@ -6649,6 +6601,28 @@ mod tests {
             super::super::window::FullscreenState::Output(Rc::downgrade(&ctx.outputs[&1]));
 
         assert_eq!(ctx.stacking_order(), vec![10, 11]);
+    }
+
+    #[test]
+    fn focusing_another_window_keeps_a_fullscreen_window_fullscreen() {
+        let mut ctx = context_with_output_ids(&[1]);
+        add_stacked_window(&mut ctx, 10, 1, false);
+        add_stacked_window(&mut ctx, 11, 1, false);
+        for id in [10, 11] {
+            ctx.windows[&id].borrow_mut().update_dimensions(400, 300);
+        }
+        ctx.windows[&10].borrow_mut().fullscreen =
+            super::super::window::FullscreenState::Output(Rc::downgrade(&ctx.outputs[&1]));
+
+        ctx.focus(11);
+
+        let w = ctx.windows[&10].borrow();
+        assert!(matches!(
+            w.fullscreen,
+            super::super::window::FullscreenState::Output(_)
+        ));
+        assert!(!w.pending_unfullscreen_restore);
+        assert_eq!(ctx.stacking_order()[0], 11);
     }
 
     #[test]

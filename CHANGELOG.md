@@ -102,6 +102,10 @@ While pre-1.0, the minor version is bumped for breaking changes.
   or a link, magnifying glasses and dividers, as crisp pixels — unless
   `xcursor_theme` or `XCURSOR_THEME` names a cursor theme. They need no theme
   installed; `xcursor_theme = "canoe-classic"` picks them explicitly.
+- A fullscreen window stays fullscreen when another window is focused, e.g.
+  the launcher, a dialog of its own, or a window picked with Alt+Tab. The
+  focused window shows over it, and focusing the fullscreen window again
+  brings it back to the front.
 
 ### Fixed
 
