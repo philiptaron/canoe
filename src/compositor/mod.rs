@@ -127,6 +127,9 @@ pub struct ManagedWindow {
     pub maximized: bool,
     /// The output the window is fullscreen on.
     pub fullscreen: Option<OutputKey>,
+    /// The black a fullscreen window is shown on. It covers what the
+    /// client's buffer leaves of the output.
+    pub backdrop: smithay::backend::renderer::element::solid::SolidColorBuffer,
     pub clip: ClipBox,
     pub content_clip: ClipBox,
     /// Decorated by the window manager (as opposed to by the client).
@@ -544,9 +547,6 @@ pub struct State {
     /// Shell commands from `canoe -s`, launched after `startup_cmds`.
     pub cli_startup_cmds: Vec<String>,
 
-    /// Black backdrops behind fullscreen windows, per output.
-    pub backdrop_ids:
-        HashMap<OutputKey, smithay::backend::renderer::element::solid::SolidColorBuffer>,
     /// The backend draws the cursor itself (a nested window's host cursor).
     pub cursor_hidden_by_backend: bool,
     /// Leave the cursor out (for screen captures without it).
@@ -793,7 +793,6 @@ impl State {
             trim_timer: None,
             startup_pending: true,
             cli_startup_cmds: Vec::new(),
-            backdrop_ids: HashMap::new(),
             cursor_hidden_by_backend: false,
             suppress_cursor: false,
             backend: backend::Backend::None,

@@ -866,28 +866,6 @@ impl State {
             }
         }
 
-        // A fullscreen window covers everything below the overlay layer.
-        let fullscreen = self
-            .windows
-            .iter()
-            .rev()
-            .find(|w| !w.hidden && w.fullscreen == Some(managed.key));
-        if let Some(window) = fullscreen {
-            let origin = window.surface_origin(Some(output_geo.loc)).to_f64();
-            return match window
-                .window
-                .surface_under(location - origin, WindowSurfaceType::ALL)
-            {
-                Some((surface, loc)) => Hit::Client {
-                    surface,
-                    origin: origin + loc.to_f64(),
-                    window: Some(window.id),
-                    layer: None,
-                },
-                None => Hit::Nothing,
-            };
-        }
-
         if let Some(hit) = self.layer_hit(&output, WlrLayer::Top, location) {
             return hit;
         }
@@ -911,9 +889,16 @@ impl State {
         }
 
         for window in self.windows.iter().rev() {
-            // A fullscreen window shows on its output only, not where it
-            // would be as a window, which may reach into other outputs.
-            if window.hidden || window.fullscreen.is_some() {
+            if window.hidden {
+                continue;
+            }
+            // A fullscreen window covers its output and everything below it
+            // there. It shows on that output only, not where it would be as
+            // a window, which may reach into other outputs.
+            if let Some(fullscreen_on) = window.fullscreen {
+                if fullscreen_on == managed.key {
+                    return fullscreen_hit(window, output_geo.loc, location);
+                }
                 continue;
             }
             if let Some(hit) = self.window_hit(window, location) {
@@ -974,6 +959,8 @@ impl State {
     }
 
     /// The part of a window (popups, frame, content) at `location`.
+    ///
+    /// A fullscreen window takes [`fullscreen_hit`] instead.
     fn window_hit(
         &self,
         window: &super::ManagedWindow,
@@ -1059,6 +1046,28 @@ impl State {
             root = parent;
         }
         &root == window.wl_surface()
+    }
+}
+
+/// The part of a window fullscreen on the output at `output_loc` that is at
+/// `location`. Its backdrop takes the clicks its surfaces leave.
+fn fullscreen_hit(
+    window: &super::ManagedWindow,
+    output_loc: Point<i32, Logical>,
+    location: Point<f64, Logical>,
+) -> Hit {
+    let origin = window.surface_origin(Some(output_loc)).to_f64();
+    match window
+        .window
+        .surface_under(location - origin, WindowSurfaceType::ALL)
+    {
+        Some((surface, loc)) => Hit::Client {
+            surface,
+            origin: origin + loc.to_f64(),
+            window: Some(window.id),
+            layer: None,
+        },
+        None => Hit::Nothing,
     }
 }
 

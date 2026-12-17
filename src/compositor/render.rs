@@ -3,8 +3,10 @@
 //! Stacking, bottom to top: the background layer (canoe's fill below
 //! wallpaper clients), the bottom layer (canoe's desktop icons below bars),
 //! windows with their shadows and frames, the desktop icons raised above
-//! windows (`icon_above_windows`), the top layer, a fullscreen window, the
-//! overlay layer with canoe's menus and picker, and the cursor.
+//! windows (`icon_above_windows`), the top layer, the overlay layer with
+//! canoe's menus and picker, and the cursor. A fullscreen window takes its
+//! place among the other windows. It covers its output on black, and the
+//! windows above it show over it.
 //! While the session is locked, only the lock surface is shown.
 //!
 //! Every element is placed at its logical position times the output scale,
@@ -28,7 +30,7 @@ use smithay::wayland::compositor::{with_states, with_surface_tree_downward, Trav
 use smithay::wayland::shell::wlr_layer::Layer as WlrLayer;
 
 use super::warp::{Fit, FrameMapping, WarpedElement};
-use super::{LockState, State};
+use super::{LockState, ManagedWindow, State};
 use crate::canoe;
 
 smithay::backend::renderer::element::render_elements! {
@@ -94,6 +96,39 @@ where
     );
     // The downward traversal visits the topmost surface first already.
     elements
+}
+
+/// A fullscreen window on its black backdrop, bottom to top.
+fn fullscreen_elements<R>(
+    renderer: &mut R,
+    window: &ManagedWindow,
+    output_loc: Point<i32, Logical>,
+    scale: Scale<f64>,
+) -> Vec<CanoeElement<R>>
+where
+    R: Renderer + ImportAll + ImportMem,
+    R::TextureId: Clone + 'static,
+{
+    let backdrop = SolidColorRenderElement::from_buffer(
+        &window.backdrop,
+        Point::<i32, Physical>::from((0, 0)),
+        scale,
+        1.0,
+        Kind::Unspecified,
+    );
+    let origin = window.surface_origin(Some(output_loc)) - output_loc;
+    let (main, popups) = surface_with_popups(
+        renderer,
+        window.wl_surface(),
+        origin.to_f64().to_physical(scale),
+        window.window.geometry().loc,
+        scale,
+        1.0,
+    );
+    let mut bottom_up = vec![CanoeElement::Solid(backdrop)];
+    bottom_up.extend(main.into_iter().rev().map(Into::into));
+    bottom_up.extend(popups.into_iter().rev().map(Into::into));
+    bottom_up
 }
 
 /// A surface tree plus its popups, topmost first. `geometry` is where the
@@ -352,10 +387,21 @@ impl State {
             &mut bottom_up,
         );
 
+        // A fullscreen window's backdrop is the size of its output.
+        for window in &mut self.windows {
+            if window.fullscreen == Some(output_key) {
+                window.backdrop.update(geometry.size, [0.0, 0.0, 0.0, 1.0]);
+            }
+        }
+
         // Windows. One being animated is drawn where its animation is.
         let now = std::time::Instant::now();
         for window in &self.windows {
-            if window.fullscreen.is_some() {
+            // A fullscreen window shows on its own output only.
+            if let Some(fullscreen_on) = window.fullscreen {
+                if fullscreen_on == output_key && !window.hidden {
+                    bottom_up.extend(fullscreen_elements(renderer, window, geometry.loc, scale));
+                }
                 continue;
             }
             // Hidden windows still show while they fly into their icons.
@@ -474,39 +520,6 @@ impl State {
             scale,
             &mut bottom_up,
         );
-
-        // A fullscreen window, on black.
-        if let Some(window) = self
-            .windows
-            .iter()
-            .rev()
-            .find(|w| !w.hidden && w.fullscreen == Some(output_key))
-        {
-            let backdrop = SolidColorBuffer::new(geometry.size, [0.0, 0.0, 0.0, 1.0]);
-            let backdrop_id = self
-                .backdrop_ids
-                .entry(output_key)
-                .or_insert(backdrop)
-                .clone();
-            bottom_up.push(CanoeElement::Solid(SolidColorRenderElement::from_buffer(
-                &backdrop_id,
-                Point::<i32, Physical>::from((0, 0)),
-                scale,
-                1.0,
-                Kind::Unspecified,
-            )));
-            let origin = window.surface_origin(Some(geometry.loc)).to_f64();
-            let (main, popups) = surface_with_popups(
-                renderer,
-                window.wl_surface(),
-                to_phys(origin),
-                window.window.geometry().loc,
-                scale,
-                1.0,
-            );
-            push_top_first(&mut bottom_up, main.into_iter().map(Into::into).collect());
-            push_top_first(&mut bottom_up, popups.into_iter().map(Into::into).collect());
-        }
 
         // X11 menus and tooltips, above the windows they belong to.
         for (surface, loc) in self.x11_unmanaged_surfaces() {

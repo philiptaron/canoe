@@ -257,6 +257,7 @@ impl State {
             hidden: false,
             maximized: false,
             fullscreen: None,
+            backdrop: Default::default(),
             clip: Default::default(),
             content_clip: Default::default(),
             ssd: true,

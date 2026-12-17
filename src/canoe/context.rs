@@ -3128,9 +3128,9 @@ impl Context {
 
     /// Visible windows in stacking order, topmost first.
     ///
-    /// Mirrors what `handle_render_start` asks River for: fullscreen windows
-    /// cover everything, the most recently focused window's parent chain is
-    /// raised, and dialogs sit directly above their parents.
+    /// Mirrors what `handle_render_start` asks River for: the most recently
+    /// focused window's parent chain is raised, and dialogs sit directly
+    /// above their parents. A fullscreen window stacks like any other.
     pub fn stacking_order(&self) -> Vec<WindowId> {
         let focus_index = |id: WindowId| {
             self.focus_stack
@@ -3148,11 +3148,7 @@ impl Context {
             .map(|(&id, _)| id)
             .collect();
         ids.sort_by_key(|&id| {
-            let fullscreen = self.windows.get(&id).is_some_and(|w| {
-                !matches!(w.borrow().fullscreen, super::window::FullscreenState::None)
-            });
             (
-                !fullscreen,
                 focus_index(self.root_ancestor(id)),
                 std::cmp::Reverse(self.parent_chain_depth(id)),
                 focus_index(id),
@@ -6639,6 +6635,20 @@ mod tests {
         window.hidden = hidden;
         ctx.windows.insert(id, Rc::new(RefCell::new(window)));
         ctx.focus_stack.push(id);
+    }
+
+    #[test]
+    fn fullscreen_window_stacks_below_a_more_recently_focused_window() {
+        let mut ctx = context_with_output_ids(&[1]);
+        add_stacked_window(&mut ctx, 10, 1, false);
+        add_stacked_window(&mut ctx, 11, 1, false);
+        for id in [10, 11] {
+            ctx.windows[&id].borrow_mut().update_dimensions(400, 300);
+        }
+        ctx.windows[&11].borrow_mut().fullscreen =
+            super::super::window::FullscreenState::Output(Rc::downgrade(&ctx.outputs[&1]));
+
+        assert_eq!(ctx.stacking_order(), vec![10, 11]);
     }
 
     #[test]
