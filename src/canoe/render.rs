@@ -1,6 +1,7 @@
 use resvg::tiny_skia;
 
 use super::font;
+use super::Rect;
 
 /// How color glyphs (emoji) are drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,6 +104,21 @@ impl<'a> Renderer<'a> {
                 pixel.copy_from_slice(&color_bytes);
             }
         }
+    }
+
+    /// Draw the outline of `rect`, `line` pixels thick, inside it.
+    pub fn frame_rect(&mut self, rect: Rect, line: i32, color_argb: u32) {
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = rect;
+        let side_height = height - 2 * line;
+        self.fill_rect(x, y, width, line, color_argb);
+        self.fill_rect(x, rect.bottom() - line, width, line, color_argb);
+        self.fill_rect(x, y + line, line, side_height, color_argb);
+        self.fill_rect(rect.right() - line, y + line, line, side_height, color_argb);
     }
 
     /// Copy premultiplied ARGB pixels into a row, starting at (`x`, `y`).

@@ -12,7 +12,7 @@
 use super::render::{ColorGlyphs, Renderer};
 use super::scale::{FractionalSurface, Origin, Scale};
 use super::surface::{Buffer, LayerSurface, Region, Surface};
-use super::{font, OutputId, SeatId, WindowId};
+use super::{font, OutputId, Rect, SeatId, WindowId};
 
 /// Identifies one pending `canoe share-picker` request.
 pub type ShareRequestId = u64;
@@ -451,11 +451,8 @@ fn draw_scene(renderer: &mut Renderer, scene: &PickerScene, scale: &Scale) {
             let (w, h) = (x1 - x0, y1 - y0);
             renderer.fill_rect(x0, y0, w, h, theme.highlight_fill);
             let line = scale.px(HIGHLIGHT_BORDER).max(1).min(w / 2).min(h / 2);
-            let border = theme.highlight_border;
-            renderer.fill_rect(x0, y0, w, line, border);
-            renderer.fill_rect(x0, y1 - line, w, line, border);
-            renderer.fill_rect(x0, y0 + line, line, h - 2 * line, border);
-            renderer.fill_rect(x1 - line, y0 + line, line, h - 2 * line, border);
+            let highlight = Rect::from_edges(x0, y0, x1, y1);
+            renderer.frame_rect(highlight, line, theme.highlight_border);
 
             if let Some(label) = scene.label {
                 let text_w = font::measure_text(font_name, font_px, label).unwrap_or(0.0) as i32;

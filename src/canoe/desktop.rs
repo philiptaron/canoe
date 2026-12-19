@@ -333,24 +333,13 @@ impl DesktopSurface {
                     renderer.fill_rect(ix + icon_offset_x, iy, icon_px, icon_px, icon_bg);
 
                     // Draw 1px border around icon square
-                    let border_color = rgba_to_argb(theme.border);
-                    let b = scale.line();
-                    renderer.fill_rect(ix + icon_offset_x, iy, icon_px, b, border_color);
-                    renderer.fill_rect(
-                        ix + icon_offset_x,
-                        iy + icon_px - b,
-                        icon_px,
-                        b,
-                        border_color,
-                    );
-                    renderer.fill_rect(ix + icon_offset_x, iy, b, icon_px, border_color);
-                    renderer.fill_rect(
-                        ix + icon_offset_x + icon_px - b,
-                        iy,
-                        b,
-                        icon_px,
-                        border_color,
-                    );
+                    let square = Rect {
+                        x: ix + icon_offset_x,
+                        y: iy,
+                        width: icon_px,
+                        height: icon_px,
+                    };
+                    renderer.frame_rect(square, scale.line(), rgba_to_argb(theme.border));
 
                     // Render first character centered in the icon
                     let first_char: String = icon
