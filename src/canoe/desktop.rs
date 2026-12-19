@@ -7,6 +7,7 @@ use std::rc::Rc;
 use super::app_info::xdg_data_dirs;
 use super::render::{ColorGlyphs, Renderer};
 use super::scale::{FractionalSurface, Origin, Scale};
+use super::shade::Shade;
 use super::surface::{Buffer, LayerSurface, Region, Surface};
 use super::{OutputId, Rect, WindowId};
 use crate::rule::IconAnchor;
@@ -32,6 +33,8 @@ pub struct DesktopIcon {
     pub anchor: IconAnchor,
     /// The icon is drawn above windows, on [`DesktopSurface::above`].
     pub above: bool,
+    /// How light what is behind the label is, once the compositor looked.
+    pub backdrop: Option<Shade>,
 }
 
 /// Computed icon cell on the desktop surface, in buffer pixels.
@@ -311,10 +314,12 @@ impl DesktopSurface {
                 } else {
                     0 // transparent - no label background unless selected
                 };
-                let label_text = if is_selected {
-                    rgba_to_argb(theme.highlight_text)
-                } else {
-                    rgba_to_argb(theme.text)
+                // An unselected label is bare text, so it takes a color that
+                // reads on whatever is behind it.
+                let label_text = match (is_selected, icon.backdrop) {
+                    (true, _) => theme.highlight_text,
+                    (false, Some(backdrop)) => backdrop.text(theme.text),
+                    (false, None) => theme.text,
                 };
 
                 let ix = layout.x;
@@ -401,7 +406,7 @@ impl DesktopSurface {
                     text_w.max(1),
                     label_h,
                     scale.factor(),
-                    label_text,
+                    rgba_to_argb(label_text),
                     color_glyphs,
                     label_font_size,
                     label_font_name,
@@ -459,6 +464,19 @@ impl DesktopSurface {
                 )
             })
             .collect()
+    }
+
+    /// The window and the rectangle each icon's label may take (the width
+    /// of its cell, under its image), in buffer pixels, and whether it is
+    /// drawn above windows.
+    pub fn label_rects(&self) -> Vec<IconRect> {
+        let icon_px = self.scale.px(ICON_SIZE);
+        let label_h = self.scale.px(ICON_LABEL_HEIGHT);
+        let label = |layout: &DesktopIconLayout| {
+            let rect = Rect::from((layout.x, layout.y + icon_px, layout.width, label_h));
+            (layout.window_id, rect, layout.above)
+        };
+        self.icons.iter().map(label).collect()
     }
 
     /// Where the icon of `window_id` is, in logical pixels: its image's

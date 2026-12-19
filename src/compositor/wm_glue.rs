@@ -832,6 +832,11 @@ pub(super) fn render_desktop_surface(state: &mut State, output_id: canoe::Output
             desktop_menu,
         )
     };
+    // Each label takes a color that reads on what is behind it.
+    let mut icons = icons;
+    for icon in &mut icons {
+        icon.backdrop = state.label_backdrops.shade(icon.window_id);
+    }
 
     let output = {
         let context = state.context.borrow();

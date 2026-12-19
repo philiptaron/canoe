@@ -1,0 +1,20 @@
+# Desktop icon labels take a color that reads on what is behind them:
+# white on the default teal desktop and over a dark window under an icon
+# raised above windows, and the theme's dark text over a light one.
+spawn $WLTEST --app-id plain --title Plain --size 300x200
+wait-toplevel plain 4000
+key super+h
+spawn $WLTEST --app-id clock --title Clock --size 300x200 --iconlet --icon-surface 3070d0
+wait-toplevel clock 4000
+sleep 300
+shot 01-desktop
+spawn $WLTEST --app-id dark --title Dark --size 300x200 --color 1a1a24
+wait-toplevel dark 4000
+key super+up
+sleep 500
+shot 02-over-dark
+spawn $WLTEST --app-id light --title Light --size 300x200 --color ffffff
+wait-toplevel light 4000
+key super+up
+sleep 500
+shot 03-over-light

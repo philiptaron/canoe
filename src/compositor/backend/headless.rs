@@ -234,5 +234,6 @@ fn render_output(state: &mut State, output: &Output) {
     state.post_render(output);
     if let Some(damage) = damage {
         state.capture_damage(output, &damage);
+        state.label_backdrops_damaged(output, &damage);
     }
 }

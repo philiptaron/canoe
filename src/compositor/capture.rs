@@ -19,18 +19,20 @@ use super::protocols::image_capture::{
 use super::protocols::screencopy::{
     delegate_screencopy, ScreencopyFrame, ScreencopyHandler, ScreencopyManagerState,
 };
-use super::render::{canoe_surface, surface_with_popups, CanoeElement, CLEAR_COLOR};
+use super::render::{canoe_surface, surface_with_popups, CanoeElement, Under, CLEAR_COLOR};
 use super::State;
 use crate::wm::WindowKey;
 
 /// What to draw into a capture buffer.
-enum CaptureTarget {
+pub(super) enum CaptureTarget {
     /// Part of an output.
     Output {
         output: Output,
         region: Rectangle<i32, Physical>,
         transform: Transform,
         cursor: bool,
+        /// Only what is under one of canoe's desktop surfaces.
+        under: Option<Under>,
     },
     /// A window, alone.
     Window(WindowCapture),
@@ -142,7 +144,7 @@ impl State {
     }
 
     /// Draw `target` into memory of `size`.
-    fn render_capture_mem(
+    pub(super) fn render_capture_mem(
         &mut self,
         target: CaptureTarget,
         size: Size<i32, Physical>,
@@ -189,10 +191,11 @@ impl State {
                 region,
                 transform,
                 cursor,
+                under,
             } => {
                 let scale = output.current_scale().fractional_scale();
                 self.suppress_cursor = !cursor;
-                let elements = self.output_elements(renderer, &output);
+                let elements = self.output_elements_under(renderer, &output, under);
                 self.suppress_cursor = false;
                 let elements: Vec<RelocateRenderElement<CanoeElement<R>>> = elements
                     .into_iter()
@@ -374,6 +377,7 @@ impl State {
             region: Rectangle::from_size(size),
             transform: Transform::Normal,
             cursor,
+            under: None,
         };
         let data = self.render_capture_mem(target, size)?;
         Some(Screenshot {
@@ -529,6 +533,7 @@ impl ScreencopyHandler for State {
             region: frame.region(),
             transform: frame.transform(),
             cursor: frame.overlay_cursor(),
+            under: None,
         };
         if self.render_capture(target, &frame.buffer().clone()) {
             frame.success(self.start_time.elapsed());
@@ -600,6 +605,7 @@ impl ImageCopyCaptureHandler for State {
                 region: frame.region(),
                 transform: frame.transform(),
                 cursor: frame.paint_cursors(),
+                under: None,
             },
             ImageCaptureSource::Toplevel(handle) => {
                 match self.window_key_for_identifier(&handle.identifier()) {

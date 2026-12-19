@@ -160,6 +160,7 @@ fn render(state: &mut State) {
         state.frame_shown(&output);
         state.post_render(&output);
         state.capture_damage(&output, &frame_damage);
+        state.label_backdrops_damaged(&output, &frame_damage);
     }
     let _ = Duration::ZERO;
 }

@@ -19,6 +19,7 @@ pub mod icon_tooltip;
 pub mod idle;
 pub mod input;
 pub mod kwin_screenshot;
+pub mod label_backdrop;
 pub mod lock;
 pub mod logind;
 pub mod memory;
@@ -542,6 +543,8 @@ pub struct State {
     pub ipc_timer: Option<smithay::reexports::calloop::RegistrationToken>,
     /// Trims the heap after windows closed; see [`memory`].
     pub trim_timer: Option<smithay::reexports::calloop::RegistrationToken>,
+    /// What is behind the desktop icons' labels.
+    pub label_backdrops: label_backdrop::LabelBackdrops,
     /// The startup commands are still to be launched.
     pub startup_pending: bool,
     /// Shell commands from `canoe -s`, launched after `startup_cmds`.
@@ -791,6 +794,7 @@ impl State {
             sway_ipc: None,
             ipc_timer: None,
             trim_timer: None,
+            label_backdrops: Default::default(),
             startup_pending: true,
             cli_startup_cmds: Vec::new(),
             cursor_hidden_by_backend: false,

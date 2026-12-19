@@ -42,6 +42,16 @@ smithay::backend::renderer::element::render_elements! {
     Warped=WarpedElement<CanoeElement<R>>,
 }
 
+/// One of canoe's desktop surfaces, to build what an output shows up to,
+/// leaving it and all above it out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Under {
+    /// The desktop, with its icons, on the bottom layer.
+    Desktop,
+    /// The icons raised above windows.
+    RaisedIcons,
+}
+
 /// Colors drawn where nothing else is.
 pub const CLEAR_COLOR: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
@@ -286,6 +296,22 @@ impl State {
         R: Renderer + ImportAll + ImportMem,
         R::TextureId: Clone + Send + 'static,
     {
+        self.output_elements_under(renderer, output, None)
+    }
+
+    /// What `output` shows, topmost first, but only what is `under` one of
+    /// canoe's desktop surfaces if given: no cursor then, and nothing while
+    /// the session is locked.
+    pub fn output_elements_under<R>(
+        &mut self,
+        renderer: &mut R,
+        output: &Output,
+        under: Option<Under>,
+    ) -> Vec<CanoeElement<R>>
+    where
+        R: Renderer + ImportAll + ImportMem,
+        R::TextureId: Clone + Send + 'static,
+    {
         self.apply_expired_positions();
         let Some(geometry) = self.output_geometry(output) else {
             return Vec::new();
@@ -307,6 +333,9 @@ impl State {
         };
 
         if self.lock_state != LockState::Unlocked {
+            if under.is_some() {
+                return Vec::new();
+            }
             if let Some(lock) = managed.lock_surface.as_ref() {
                 let elements = surface_tree_elements(
                     renderer,
@@ -356,6 +385,10 @@ impl State {
             scale,
             &mut bottom_up,
         );
+
+        if under == Some(Under::Desktop) {
+            return bottom_up.into_iter().rev().collect();
+        }
 
         // Bottom layer: canoe's desktop icons, then bars and panels.
         if let Some(out) = canoe_output.as_ref() {
@@ -490,6 +523,10 @@ impl State {
                 let popups = popups.into_iter().map(Into::into).collect();
                 push_top_first(&mut bottom_up, fit(popups, popup_fit));
             }
+        }
+
+        if under == Some(Under::RaisedIcons) {
+            return bottom_up.into_iter().rev().collect();
         }
 
         // Desktop icons raised above windows, and those their clients draw.

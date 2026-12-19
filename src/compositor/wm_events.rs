@@ -507,6 +507,14 @@ impl State {
         self.desktop_rects(canoe::DesktopSurface::icon_rects)
     }
 
+    /// Where each desktop icon's label may be, like
+    /// [`desktop_icon_rects`](Self::desktop_icon_rects).
+    pub fn desktop_label_rects(
+        &self,
+    ) -> Vec<(canoe::WindowId, Output, Rectangle<i32, Logical>, bool)> {
+        self.desktop_rects(canoe::DesktopSurface::label_rects)
+    }
+
     /// The rectangles `of_desktop` gives for each output's desktop, from
     /// buffer pixels to logical ones, with their outputs.
     fn desktop_rects(

@@ -3688,6 +3688,7 @@ impl Context {
                         client_drawn,
                         anchor,
                         above,
+                        backdrop: None,
                     }
                 },
             )

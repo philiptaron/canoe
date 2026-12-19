@@ -1,0 +1,4 @@
+[[rules]]
+match_app_id = "clock"
+icon_anchor = "top-right"
+icon_above_windows = true

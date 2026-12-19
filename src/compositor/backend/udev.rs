@@ -920,6 +920,7 @@ fn render(state: &mut State, crtc: crtc::Handle) {
     }
     if let Some(damage) = damage {
         state.capture_damage(&output, &damage);
+        state.label_backdrops_damaged(&output, &damage);
     }
     if queued {
         state.frame_queued(&output);
