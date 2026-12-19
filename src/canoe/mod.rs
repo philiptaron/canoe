@@ -23,7 +23,7 @@ pub use app_info::{app_name, locale_variants, xdg_data_dirs};
 pub use context::Context;
 pub use desktop::{
     desktop_input_area, load_named_icon, regular_weight_font_query, ClientIcon, DesktopSurface,
-    IconTheme, CLIENT_ICON_MAX_EDGE, ICON_SIZE,
+    IconRect, IconTheme, CLIENT_ICON_MAX_EDGE, ICON_SIZE,
 };
 pub use font::{clusters as text_clusters, measure_text};
 pub use geometry::{Rect, Span};

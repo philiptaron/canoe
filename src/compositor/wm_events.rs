@@ -504,6 +504,15 @@ impl State {
     pub fn desktop_icon_rects(
         &self,
     ) -> Vec<(canoe::WindowId, Output, Rectangle<i32, Logical>, bool)> {
+        self.desktop_rects(canoe::DesktopSurface::icon_rects)
+    }
+
+    /// The rectangles `of_desktop` gives for each output's desktop, from
+    /// buffer pixels to logical ones, with their outputs.
+    fn desktop_rects(
+        &self,
+        of_desktop: impl Fn(&canoe::DesktopSurface) -> Vec<canoe::IconRect>,
+    ) -> Vec<(canoe::WindowId, Output, Rectangle<i32, Logical>, bool)> {
         let context = self.context.borrow();
         let mut rects = Vec::new();
         for (&output_id, output) in &context.outputs {
@@ -517,7 +526,7 @@ impl State {
             // The desktop covers its output, so its pixels count from the
             // output's corner.
             let device = desktop.scale.device();
-            for (window_id, icon, above) in desktop.icon_rects() {
+            for (window_id, icon, above) in of_desktop(desktop) {
                 let logical = |v: i32| (v as f64 / device).round() as i32;
                 let rect = Rectangle::new(
                     (logical(icon.x), logical(icon.y)).into(),
