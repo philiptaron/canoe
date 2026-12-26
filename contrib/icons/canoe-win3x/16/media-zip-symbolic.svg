@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path d="M1 1h14v1h-14z
+           M1 2h1v11h-1z
+           M6 2h4v1h-4z
+           M14 2h1v11h-1z
+           M6 3h1v1h-1z
+           M9 3h1v1h-1z
+           M6 4h4v1h-4z
+           M4 6h8v1h-8z
+           M4 7h1v4h-1z
+           M11 7h1v4h-1z
+           M4 11h8v1h-8z
+           M1 13h14v1h-14z" fill="black"/>
+</svg>

@@ -1,0 +1,17 @@
+[Icon Theme]
+Name=Canoe Win 3.x
+Comment=Symbolic icons in the style of Windows 3.x
+Inherits=hicolor
+Directories=16,32
+
+[16]
+Size=16
+MinSize=8
+MaxSize=23
+Type=Scalable
+
+[32]
+Size=32
+MinSize=24
+MaxSize=512
+Type=Scalable

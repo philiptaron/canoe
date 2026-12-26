@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <path d="M5 8h22v1h-22z
+           M3 9h3v1h-3z
+           M28 9h1v1h-1z
+           M2 11h3v1h-3z
+           M27 11h3v1h-3z
+           M2 12h1v12h-1z
+           M6 12h1v1h-1z
+           M25 12h3v1h-3z
+           M8 13h1v1h-1z
+           M23 13h3v1h-3z
+           M10 14h1v1h-1z
+           M20 14h4v1h-4z
+           M31 14h1v1h-1z
+           M12 15h1v1h-1z
+           M18 15h1v1h-1z
+           M14 16h5v1h-5z
+           M23 17h1v1h-1z
+           M31 18h1v2h-1z
+           M24 19h1v1h-1z
+           M30 20h2v1h-2z
+           M25 21h1v1h-1z
+           M30 21h1v1h-1z
+           M29 22h2v1h-2z
+           M28 23h2v1h-2z
+           M28 24h1v1h-1z
+           M18 25h1v1h-1z
+           M1 26h18v1h-18z
+           M25 26h2v1h-2z
+           M25 27h1v1h-1z
+           M30 27h1v1h-1z
+           M24 28h2v1h-2z
+           M24 29h1v1h-1z
+           M31 29h1v1h-1z
+           M23 30h2v1h-2z
+           M23 31h1v1h-1z" fill="black" fill-opacity="0.333"/>
+  <path d="M0 6h32v2h-32z
+           M0 8h5v1h-5z
+           M27 8h5v1h-5z
+           M0 9h3v1h-3z
+           M29 9h3v1h-3z
+           M0 10h7v1h-7z
+           M25 10h7v1h-7z
+           M0 11h2v13h-2z
+           M5 11h4v1h-4z
+           M23 11h4v1h-4z
+           M30 11h2v3h-2z
+           M7 12h4v1h-4z
+           M21 12h4v1h-4z
+           M9 13h4v1h-4z
+           M19 13h4v1h-4z
+           M11 14h7v1h-7z
+           M13 15h5v1h-5z
+           M20 16h3v2h-3z
+           M29 16h3v2h-3z
+           M21 18h3v2h-3z
+           M28 18h3v2h-3z
+           M22 20h3v2h-3z
+           M27 20h3v2h-3z
+           M23 22h6v1h-6z
+           M24 23h4v2h-4z
+           M0 24h18v2h-18z
+           M23 25h6v1h-6z
+           M22 26h3v2h-3z
+           M27 26h3v2h-3z
+           M21 28h3v2h-3z
+           M28 28h3v2h-3z
+           M20 30h3v2h-3z
+           M29 30h3v2h-3z" fill="black"/>
+</svg>

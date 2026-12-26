@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <path d="M12 3h10v1h-10z
+           M10 4h3v1h-3z
+           M23 4h1v1h-1z
+           M9 5h2v1h-2z
+           M9 6h1v1h-1z
+           M28 6h1v1h-1z
+           M28 8h2v1h-2z
+           M3 9h8v1h-8z
+           M12 12h10v1h-10z
+           M23 12h1v1h-1z
+           M12 13h1v11h-1z
+           M18 14h1v8h-1z
+           M24 14h1v4h-1z
+           M24 20h4v1h-4z
+           M29 20h1v1h-1z
+           M24 21h1v3h-1z
+           M5 22h2v1h-2z
+           M8 22h1v2h-1z
+           M17 22h2v1h-2z
+           M30 22h1v5h-1z
+           M3 23h1v1h-1z
+           M5 23h1v1h-1z
+           M10 24h3v1h-3z
+           M23 24h2v1h-2z
+           M29 27h2v1h-2z
+           M9 28h1v1h-1z
+           M29 28h1v1h-1z
+           M28 29h2v1h-2z
+           M28 30h1v2h-1z" fill="black" fill-opacity="0.333"/>
+  <path d="M2 1h1v1h-1z
+           M12 1h10v1h-10z
+           M2 2h2v1h-2z
+           M10 2h14v1h-14z
+           M2 3h3v1h-3z
+           M8 3h4v1h-4z
+           M22 3h4v1h-4z
+           M2 4h4v1h-4z
+           M7 4h3v1h-3z
+           M24 4h3v1h-3z
+           M2 5h5v1h-5z
+           M8 5h1v1h-1z
+           M25 5h3v1h-3z
+           M2 6h6v1h-6z
+           M26 6h2v1h-2z
+           M2 7h7v1h-7z
+           M27 7h2v1h-2z
+           M2 8h8v1h-8z
+           M13 10h2v1h-2z
+           M19 10h2v1h-2z
+           M11 11h12v1h-12z
+           M11 12h1v1h-1z
+           M22 12h1v1h-1z
+           M10 13h2v8h-2z
+           M16 13h2v9h-2z
+           M22 13h2v5h-2z
+           M22 18h5v1h-5z
+           M22 19h7v1h-7z
+           M2 20h5v1h-5z
+           M22 20h2v4h-2z
+           M28 20h1v1h-1z
+           M2 21h10v1h-10z
+           M28 21h2v6h-2z
+           M2 22h3v1h-3z
+           M7 22h1v1h-1z
+           M9 22h3v2h-3z
+           M4 23h1v1h-1z
+           M3 24h3v1h-3z
+           M4 25h3v1h-3z
+           M5 26h3v1h-3z
+           M6 27h3v1h-3z
+           M27 27h2v2h-2z
+           M7 28h2v1h-2z
+           M8 29h3v1h-3z
+           M25 29h3v1h-3z
+           M8 30h20v2h-20z" fill="black"/>
+</svg>

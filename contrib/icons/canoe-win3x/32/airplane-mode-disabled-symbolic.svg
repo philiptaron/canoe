@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <path d="M17 2h1v1h-1z
+           M18 4h1v6h-1z
+           M18 14h10v1h-10z
+           M18 15h1v4h-1z
+           M5 16h5v1h-5z
+           M3 17h3v1h-3z
+           M23 17h1v1h-1z
+           M1 18h3v1h-3z
+           M31 18h1v2h-1z
+           M17 19h2v1h-2z
+           M24 19h1v1h-1z
+           M17 20h1v1h-1z
+           M30 20h2v1h-2z
+           M16 21h2v1h-2z
+           M25 21h1v1h-1z
+           M30 21h1v1h-1z
+           M16 22h1v2h-1z
+           M29 22h2v1h-2z
+           M28 23h2v1h-2z
+           M28 24h1v1h-1z
+           M18 25h1v3h-1z
+           M25 26h2v1h-2z
+           M25 27h1v1h-1z
+           M30 27h1v1h-1z
+           M9 28h2v1h-2z
+           M17 28h2v1h-2z
+           M24 28h2v1h-2z
+           M7 29h3v1h-3z
+           M12 29h1v1h-1z
+           M15 29h3v1h-3z
+           M24 29h1v1h-1z
+           M31 29h1v1h-1z
+           M7 30h1v1h-1z
+           M14 30h2v1h-2z
+           M23 30h2v1h-2z
+           M23 31h1v1h-1z" fill="black" fill-opacity="0.333"/>
+  <path d="M12 0h4v1h-4z
+           M11 1h6v2h-6z
+           M10 3h8v7h-8z
+           M7 10h14v1h-14z
+           M5 11h18v1h-18z
+           M3 12h22v1h-22z
+           M1 13h26v1h-26z
+           M0 14h18v2h-18z
+           M0 16h5v1h-5z
+           M10 16h8v3h-8z
+           M20 16h3v2h-3z
+           M29 16h3v2h-3z
+           M0 17h3v1h-3z
+           M21 18h3v2h-3z
+           M28 18h3v2h-3z
+           M11 19h6v2h-6z
+           M22 20h3v2h-3z
+           M27 20h3v2h-3z
+           M12 21h4v3h-4z
+           M23 22h6v1h-6z
+           M24 23h4v2h-4z
+           M9 24h9v1h-9z
+           M7 25h11v2h-11z
+           M23 25h6v1h-6z
+           M22 26h3v2h-3z
+           M27 26h3v2h-3z
+           M6 27h12v1h-12z
+           M6 28h3v1h-3z
+           M11 28h6v1h-6z
+           M21 28h3v2h-3z
+           M28 28h3v2h-3z
+           M6 29h1v1h-1z
+           M13 29h2v1h-2z
+           M20 30h3v2h-3z
+           M29 30h3v2h-3z" fill="black"/>
+</svg>

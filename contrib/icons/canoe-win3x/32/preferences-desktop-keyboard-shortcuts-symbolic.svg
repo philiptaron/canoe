@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <path d="M2 4h28v1h-28z
+           M2 5h1v13h-1z
+           M6 7h1v1h-1z
+           M10 7h1v1h-1z
+           M14 7h1v1h-1z
+           M18 7h1v1h-1z
+           M22 7h1v1h-1z
+           M28 7h1v1h-1z
+           M5 8h2v1h-2z
+           M9 8h2v1h-2z
+           M13 8h2v1h-2z
+           M17 8h2v1h-2z
+           M21 8h2v1h-2z
+           M25 8h4v1h-4z
+           M8 11h1v1h-1z
+           M12 11h1v1h-1z
+           M16 11h1v1h-1z
+           M20 11h1v1h-1z
+           M24 11h1v1h-1z
+           M28 11h1v1h-1z
+           M5 12h4v1h-4z
+           M11 12h2v1h-2z
+           M15 12h2v1h-2z
+           M19 12h2v1h-2z
+           M23 12h2v1h-2z
+           M27 12h2v1h-2z
+           M6 15h1v1h-1z
+           M24 15h1v1h-1z
+           M28 15h1v1h-1z
+           M5 16h2v1h-2z
+           M9 16h16v1h-16z
+           M27 16h2v1h-2z
+           M31 16h1v1h-1z
+           M14 19h1v1h-1z
+           M1 20h14v1h-14z
+           M27 20h1v1h-1z
+           M29 22h1v1h-1z
+           M31 24h1v3h-1z
+           M29 27h3v1h-3z
+           M19 28h5v1h-5z
+           M29 28h1v1h-1z
+           M27 29h3v1h-3z
+           M27 30h1v1h-1z
+           M25 31h3v1h-3z" fill="black" fill-opacity="0.333"/>
+  <path d="M0 2h32v2h-32z
+           M0 4h2v14h-2z
+           M30 4h2v12h-2z
+           M4 6h2v2h-2z
+           M8 6h2v2h-2z
+           M12 6h2v2h-2z
+           M16 6h2v2h-2z
+           M20 6h2v2h-2z
+           M24 6h4v2h-4z
+           M4 10h4v2h-4z
+           M10 10h2v2h-2z
+           M14 10h2v2h-2z
+           M18 10h2v2h-2z
+           M22 10h2v2h-2z
+           M26 10h2v2h-2z
+           M4 14h2v2h-2z
+           M8 14h16v2h-16z
+           M26 14h2v2h-2z
+           M0 18h14v2h-14z
+           M24 18h1v1h-1z
+           M24 19h3v2h-3z
+           M24 21h5v1h-5z
+           M18 22h11v1h-11z
+           M18 23h13v4h-13z
+           M18 27h11v1h-11z
+           M24 28h5v1h-5z
+           M24 29h3v2h-3z
+           M24 31h1v1h-1z" fill="black"/>
+</svg>

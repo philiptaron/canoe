@@ -13,6 +13,7 @@ DATADIR ?= $(PREFIX)/share
 MANDIR ?= $(DATADIR)/man
 SYSCONFDIR ?= /etc
 XDPWDIR = $(SYSCONFDIR)/xdg/xdg-desktop-portal-wlr
+ICONS = $(shell cd contrib && find icons -type f)
 SYSTEMDUSERUNITDIR ?= $(PREFIX)/lib/systemd/user
 
 CARGO ?= cargo
@@ -58,6 +59,9 @@ install: $(BIN)
 	sed 's|^chooser_cmd=canoe |chooser_cmd=$(BINDIR)/canoe |' \
 		contrib/xdg-desktop-portal-wlr/canoe > $(DESTDIR)$(XDPWDIR)/canoe
 	chmod 644 $(DESTDIR)$(XDPWDIR)/canoe
+	for icon in $(ICONS); do \
+		$(INSTALL) -Dm 644 contrib/$$icon $(DESTDIR)$(DATADIR)/$$icon || exit 1; \
+	done
 
 uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/canoe \
@@ -67,7 +71,8 @@ uninstall:
 		$(DESTDIR)$(MANDIR)/man1/canoe.1 \
 		$(DESTDIR)$(DATADIR)/wayland-sessions/canoe.desktop \
 		$(DESTDIR)$(DATADIR)/xdg-desktop-portal/canoe-portals.conf \
-		$(DESTDIR)$(XDPWDIR)/canoe
+		$(DESTDIR)$(XDPWDIR)/canoe \
+		$(addprefix $(DESTDIR)$(DATADIR)/,$(ICONS))
 
 clean:
 	$(CARGO) clean

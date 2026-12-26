@@ -71,7 +71,8 @@ rustPlatform.buildRustPackage {
 
   # Point the session file at this build of Canoe, so display managers can
   # start it without Canoe being on their PATH, and install the portal
-  # routing for the "canoe" desktop next to it.
+  # routing for the "canoe" desktop next to it. The icons are ones GTK
+  # programs look up in the icon theme.
   postInstall = ''
     install -Dm644 contrib/canoe.desktop $out/share/wayland-sessions/canoe.desktop
     substituteInPlace $out/share/wayland-sessions/canoe.desktop \
@@ -84,6 +85,7 @@ rustPlatform.buildRustPackage {
       --replace-fail "ExecStart=canoe" "ExecStart=$out/bin/canoe"
     install -Dm644 contrib/canoe-shutdown.target $out/lib/systemd/user/canoe-shutdown.target
     install -Dm644 contrib/canoe-portals.conf $out/share/xdg-desktop-portal/canoe-portals.conf
+    cp -r contrib/icons $out/share/icons
 
     installManPage canoe.1
   '';

@@ -82,6 +82,11 @@ While pre-1.0, the minor version is bumped for breaking changes.
   Setting it to `false` turns edge resistance off entirely.
 - Double-clicking a window edge grows the window to that edge of its output.
   Double-clicking a corner grows both of its edges. Bars keep their space.
+- Icons that GTK programs ask for and GTK doesn't come with, in the hicolor
+  icon theme: the handle of Ghostty's splits showed a broken image.
+- An icon theme for GTK programs in the style of Windows 3.x, `canoe-win3x`,
+  with every symbolic icon of GTK 4, libadwaita and the Adwaita icon theme.
+  Programs use it once `icon-theme` in `org.gnome.desktop.interface` names it.
 
 ### Changed
 
